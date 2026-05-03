@@ -15,6 +15,7 @@ GEM
       diff-lcs (>= 1.2.0, < 2.0)
       rspec-support (~> 3.13.0)
     rspec-support (3.13.2)
+    tadb (0.3.8)
 
 PLATFORMS
   ruby
@@ -22,6 +23,7 @@ PLATFORMS
 
 DEPENDENCIES
   rspec
+  tadb
 
 BUNDLED WITH
    2.5.11

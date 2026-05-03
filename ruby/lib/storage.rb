@@ -8,4 +8,9 @@ module Storage
 
     attr_accessor named
   end
+
+  def atributos
+    @atributos || {}
+  end
+
 end
