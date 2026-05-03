@@ -23,4 +23,10 @@ module Persistible
     end
   end
 
+  def forget!
+    raise "No fue persistido" unless @id
+    tabla = TADB::DB.table(self.class.name)
+    tabla.delete(@id)
+    @id = nil
+  end
 end
