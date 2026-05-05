@@ -29,9 +29,33 @@ module Storage
       end
   end
 
-  def find_by_(valor)
-
-  end
 
 end
+
+
+
+module FindBy
+  def method_missing(method_name, *args)
+    method_str = method_name.to_s
+
+    return super unless method_str.start_with?("find_by_")
+
+    atributo = method_str.sub("find_by_", "").to_sym
+
+    raise ArgumentError, "find_by recibe un solo argumento" unless args.size == 1
+
+    valor_buscado = args.first
+
+    all_instances.select do |instancia|
+      instancia.respond_to?(atributo) &&
+        instancia.method(atributo).arity == 0 &&
+        instancia.send(atributo) == valor_buscado
+    end
+  end
+
+  def respond_to_missing?(method_name, include_private = false)
+    method_name.to_s.start_with?("find_by_") || super
+  end
+end
+
 

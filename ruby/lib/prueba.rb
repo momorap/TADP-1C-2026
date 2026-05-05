@@ -8,6 +8,7 @@ require 'tadb'
 class Person
   extend Storage
   include Persistible
+  extend FindBy
   has_one String, named: :first_name
   has_one String, named: :last_name
   has_one Numeric, named: :age
@@ -18,6 +19,7 @@ end
 class Grade
   extend Storage
   include Persistible
+  extend FindBy
   has_one String, named: :value    # Hasta acá :value es un String
   has_one Numeric, named: :value   # Pero ahora es Numeric
 end
@@ -25,6 +27,7 @@ end
 class Point
   extend Storage
   include Persistible
+  extend FindBy
   has_one Numeric, named: :x
   has_one Numeric, named: :y
   def add(other)
@@ -35,6 +38,7 @@ end
 
 class Student
   extend Storage
+  extend FindBy
   include Persistible
   has_one String, named: :full_name
   has_one Numeric, named: :grade
