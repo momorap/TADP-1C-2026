@@ -7,16 +7,20 @@ module Persistible
     datos = {}
     self.class.atributos.keys.each do |nombre|
       datos[nombre] = instance_variable_get("@#{nombre}")
+      end
+    if @id.nil?
+      @id = tabla.insert(datos)
+    else
+      tabla.delete(@id)
+      datos[:id] = @id
+      tabla.insert(datos)
     end
-    @id = tabla.insert(datos)
-
   end
   def id
     @id
   end
   def refresh!
-    raise "No fue persistido" unless @id
-    tabla = TADB::DB.table(self.class.name)
+    tabla= verificar_persistencia
     entrada = tabla.entries.find { |e| e[:id] == @id }
     self.class.atributos.keys.each do |nombre|
       instance_variable_set("@#{nombre}", entrada[nombre])
@@ -24,9 +28,22 @@ module Persistible
   end
 
   def forget!
-    raise "No fue persistido" unless @id
-    tabla = TADB::DB.table(self.class.name)
+    tabla = verificar_persistencia
     tabla.delete(@id)
     @id = nil
   end
+
+  def verificar_persistencia
+    raise "No fue persistido" unless @id
+    tabla = TADB::DB.table(self.class.name)
+  end
+  def inspect
+    valores = instance_variables
+                .select{|v| v != :@id}
+                .map { |v| instance_variable_get(v) }.join(", ")
+    "#{self.class.name}(#{valores})"
+  end
 end
+
+
+
