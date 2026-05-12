@@ -3,9 +3,9 @@ require_relative 'persistible'
 #todos los metodos del punto 1.
 module Storage
   def has_one(tipo, named:)
+
     @atributos ||= {}
     @atributos[named] = tipo
-
     attr_accessor named
   end
 
@@ -22,14 +22,18 @@ module Storage
         if key == :id
           obj.instance_variable_set("@id", value)
         else
-        obj.send("#{key}=", value)
-        end
+          tipo = self.atributos[key]
+          if (tipo.is_a?Storage)
+            objeto = tipo.find_by_id(value).first
+            obj.send("#{key}=", objeto.inspect)
+          else
+           obj.send("#{key}=", value)
+          end
+          end
         end
       obj
-      end
+    end
   end
-
-
 end
 
 
@@ -56,6 +60,6 @@ module FindBy
   def respond_to_missing?(method_name, include_private = false)
     method_name.to_s.start_with?("find_by_") || super
   end
-end
+  end
 
 

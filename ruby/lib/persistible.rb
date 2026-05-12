@@ -5,9 +5,15 @@ module Persistible
   def save!
     tabla = TADB::DB.table(self.class.name)
     datos = {}
-    self.class.atributos.keys.each do |nombre|
-      datos[nombre] = instance_variable_get("@#{nombre}")
+    self.class.atributos.each do |nombreAtributo,tipo|
+      if(tipo.is_a?Storage)
+        objeto = self.instance_variable_get("@#{nombreAtributo}")
+        objeto.save!
+        datos[nombreAtributo] = objeto.id
+      else
+        datos[nombreAtributo] = instance_variable_get("@#{nombreAtributo}")
       end
+    end
     if @id.nil?
       @id = tabla.insert(datos)
     else
@@ -19,11 +25,20 @@ module Persistible
   def id
     @id
   end
+
   def refresh!
     tabla= verificar_persistencia
     entrada = tabla.entries.find { |e| e[:id] == @id }
-    self.class.atributos.keys.each do |nombre|
-      instance_variable_set("@#{nombre}", entrada[nombre])
+    self.class.atributos.each do |nombreAtributo,tipo|
+
+      if(tipo.is_a?Storage)
+        objeto = tipo.new
+        objeto.instance_variable_set("@id",entrada[nombreAtributo] )
+        objeto.refresh!
+        instance_variable_set("@#{nombreAtributo}", objeto)
+      else
+      instance_variable_set("@#{nombreAtributo}", entrada[nombreAtributo])
+      end
     end
   end
 
