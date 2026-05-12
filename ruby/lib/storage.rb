@@ -3,10 +3,21 @@ require_relative 'persistible'
 #todos los metodos del punto 1.
 module Storage
   def has_one(tipo, named:)
-
     @atributos ||= {}
     @atributos[named] = tipo
     attr_accessor named
+  end
+
+  def has_many(tipo, named:)
+    @atributos ||= {}
+    @atributos[named] = tipo
+
+    define_method(named) do
+      instance_variable_get("@#{named}") || instance_variable_set("@#{named}", [])
+    end
+    define_method("#{named}=") do |valor|
+      instance_variable_set("@#{named}", valor)
+    end
   end
 
   def atributos
@@ -23,11 +34,27 @@ module Storage
           obj.instance_variable_set("@id", value)
         else
           tipo = self.atributos[key]
+          if(obj.send(key).is_a? Array)
+            lista = value
+            if(tipo.is_a?Storage)
+              listaObjetos=[]
+              lista.split(",").each do |id|
+                objeto = tipo.find_by_id(id).first
+                listaObjetos<<objeto.inspect
+              end
+
+              obj.send("#{key}=",  listaObjetos)
+            else
+              obj.send("#{key}=", value.split(","))
+            end
+          else
           if (tipo.is_a?Storage)
             objeto = tipo.find_by_id(value).first
             obj.send("#{key}=", objeto.inspect)
           else
            obj.send("#{key}=", value)
+          end
+
           end
           end
         end

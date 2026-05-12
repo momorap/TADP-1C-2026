@@ -6,12 +6,26 @@ module Persistible
     tabla = TADB::DB.table(self.class.name)
     datos = {}
     self.class.atributos.each do |nombreAtributo,tipo|
-      if(tipo.is_a?Storage)
-        objeto = self.instance_variable_get("@#{nombreAtributo}")
-        objeto.save!
-        datos[nombreAtributo] = objeto.id
+      if(self.send(nombreAtributo).is_a? Array)
+        if(tipo.is_a?Storage)
+          lista = self.instance_variable_get("@#{nombreAtributo}")
+          listaIds=[]
+          lista.each do |objeto|
+            objeto.save!
+            listaIds<<objeto.id
+          end
+          datos[nombreAtributo] = listaIds.join(",")
+        else
+          datos[nombreAtributo] = self.instance_variable_get("@#{nombreAtributo}").join(",")
+          end
       else
-        datos[nombreAtributo] = instance_variable_get("@#{nombreAtributo}")
+          if(tipo.is_a?Storage)
+            objeto = self.instance_variable_get("@#{nombreAtributo}")
+            objeto.save!
+            datos[nombreAtributo] = objeto.id
+          else
+            datos[nombreAtributo] = instance_variable_get("@#{nombreAtributo}")
+          end
       end
     end
     if @id.nil?
@@ -30,14 +44,27 @@ module Persistible
     tabla= verificar_persistencia
     entrada = tabla.entries.find { |e| e[:id] == @id }
     self.class.atributos.each do |nombreAtributo,tipo|
-
-      if(tipo.is_a?Storage)
-        objeto = tipo.new
-        objeto.instance_variable_set("@id",entrada[nombreAtributo] )
-        objeto.refresh!
-        instance_variable_set("@#{nombreAtributo}", objeto)
-      else
-      instance_variable_set("@#{nombreAtributo}", entrada[nombreAtributo])
+      if(self.send(nombreAtributo).is_a? Array)
+        lista = entrada[nombreAtributo]
+        if(tipo.is_a?Storage)
+          listaObjetos=[]
+          lista.split(",").each do |id|
+            objeto = tipo.find_by_id(id).first
+            listaObjetos<<objeto
+          end
+          instance_variable_set("@#{nombreAtributo}", listaObjetos)
+        else
+          instance_variable_set("@#{nombreAtributo}", lista.split(","))
+        end
+        else
+          if(tipo.is_a?Storage)
+            objeto = tipo.new
+            objeto.instance_variable_set("@id",entrada[nombreAtributo] )
+            objeto.refresh!
+            instance_variable_set("@#{nombreAtributo}", objeto)
+          else
+          instance_variable_set("@#{nombreAtributo}", entrada[nombreAtributo])
+          end
       end
     end
   end
