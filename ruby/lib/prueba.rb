@@ -3,7 +3,15 @@ require_relative 'boolean'
 require_relative 'persistible'
 require 'tadb'
 
-
+module Persona
+  extend Storage
+  include Persistible
+  extend FindBy
+  has_one String, named: :first_name
+  has_one String, named: :last_name
+  has_one Numeric, named: :age
+  has_one Boolean, named: :admin
+end
 
 class Person
   extend Storage
@@ -35,7 +43,7 @@ class Point
     self.y = self.y + other.y
   end
 end
-
+=begin
 class Student
   extend Storage
   extend FindBy
@@ -51,4 +59,29 @@ class Student
   def has_last_name(last_name)
     self.full_name.split(' ')[1] === last_name
   end
+end
+class Student
+  extend Storage
+  extend FindBy
+  include Persistible
+  include Validaciones
+  has_one String, named: :full_name, no_blank: true
+  has_one Numeric, named: :age, from: 18, to: 100
+  has_many Grade, named: :grades, validate: proc{ value > 2 }
+end
+=end
+class Student
+  extend Storage
+  extend FindBy
+  include Persistible
+  include Validaciones
+  has_one String, named: :full_name, default: "natalia natalia"
+  has_one Grade, named: :grade, default: Grade.new, no_blank: true
+end
+class Grade
+  extend Storage
+  extend FindBy
+  include Persistible
+  include Validaciones
+  has_one Numeric, named: :value
 end

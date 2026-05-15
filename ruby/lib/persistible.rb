@@ -3,6 +3,7 @@
 module Persistible
 
   def save!
+    self.validate!
     tabla = TADB::DB.table(self.class.name)
     datos = {}
     self.class.atributos.each do |nombreAtributo,tipo|
@@ -28,6 +29,9 @@ module Persistible
           end
       end
     end
+
+    datos = datos.transform_values { |v| v.nil? ? "" : v }
+
     if @id.nil?
       @id = tabla.insert(datos)
     else
@@ -63,7 +67,7 @@ module Persistible
             objeto.refresh!
             instance_variable_set("@#{nombreAtributo}", objeto)
           else
-          instance_variable_set("@#{nombreAtributo}", entrada[nombreAtributo])
+            instance_variable_set("@#{nombreAtributo}", entrada[nombreAtributo] == "" ? nil : entrada[nombreAtributo])
           end
       end
     end
@@ -82,10 +86,64 @@ module Persistible
   def inspect
     valores = instance_variables
                 .select{|v| v != :@id}
-                .map { |v| instance_variable_get(v) }.join(", ")
-    "#{self.class.name}(#{valores})"
+                .map { |v|
+                  valor =instance_variable_get(v)
+                (valor == "" ? nil : valor).inspect }.join(", ") #el inspect aca para que se muestren los
+    "#{self.class.name}(#{valores})"                                     # los objetos que estan dentro de otros lindos
+  end
+  def validate!
+    self.class.atributos.each do |nombreAtributo,tipo|
+      if(self.send(nombreAtributo).is_a? Array)
+        lista = self.instance_variable_get("@#{nombreAtributo}")
+        if(tipo.is_a?Storage)
+          lista.each do |objeto|
+            objeto.validate!
+            validaciones =self.class.validaciones[nombreAtributo]
+            validaciones.each do |nombre_validacion, valor_validacion|
+              raise " #{nombreAtributo} no cumple con #{nombre_validacion}" unless send(nombre_validacion, valor_validacion, objeto)
+              end
+          end
+        else
+          lista.each do |atributo|
+            # validaciones =self.validaciones[nombreAtributo]
+            raise " #{nombreAtributo} no es del tipo #{tipo}" unless atributo.is_a?tipo or atributo.nil?
+            validaciones =self.class.validaciones[nombreAtributo]
+            validaciones.each do |nombre_validacion, valor_validacion|
+              raise " #{nombreAtributo} no cumple con #{nombre_validacion}" unless send(nombre_validacion, valor_validacion, atributo)
+            end
+          end
+        end
+
+      else
+        atributo = self.instance_variable_get("@#{nombreAtributo}")
+        if(tipo.is_a?Storage)
+          atributo.validate!
+        else
+          raise " #{nombreAtributo} no es del tipo #{tipo}" unless atributo.is_a?tipo or atributo.nil?
+        end
+        validaciones =self.class.validaciones[nombreAtributo]
+        validaciones.each do |nombre_validacion, valor_validacion|
+          raise " #{nombreAtributo} no cumple con #{nombre_validacion}" unless send(nombre_validacion, valor_validacion, atributo)
+      end
+    end
+  end
   end
 end
+module Validaciones
+  def no_blank(valor_validacion, valor)
+    !(valor_validacion && (valor.nil? || valor == ""))
+  end
+  def from(valor_validacion, valor)
+    valor >= valor_validacion
+  end
 
+  def to(valor_validacion, valor)
+    valor <= valor_validacion
+  end
+
+  def validate(valor_validacion, valor)
+    valor.instance_eval(&valor_validacion)
+  end
+end
 
 

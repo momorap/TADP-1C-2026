@@ -2,32 +2,55 @@
 require_relative 'persistible'
 #todos los metodos del punto 1.
 module Storage
-  def has_one(tipo, named:)
-    @atributos ||= {}
-    @atributos[named] = tipo
+  def has_one(tipo, named:, default: nil ,**validaciones)
+    registrar_atributo(tipo, named)
+    registrar_validacion(validaciones, named)
     attr_accessor named
+    registrar_default(named,default)
   end
 
-  def has_many(tipo, named:)
-    @atributos ||= {}
-    @atributos[named] = tipo
-
+  def has_many(tipo, named:,default: nil,**validaciones)
+    registrar_atributo(tipo, named)
+    registrar_validacion(validaciones, named)
     define_method(named) do
       instance_variable_get("@#{named}") || instance_variable_set("@#{named}", [])
     end
     define_method("#{named}=") do |valor|
       instance_variable_set("@#{named}", valor)
     end
+    registrar_default(named,default)
   end
-
+  def registrar_default(named, default)
+    @defaults ||= {}
+    @defaults[named] = default
+    define_method(:initialize) do
+      self.class.instance_variable_get(:@defaults).each do |attr, val|
+        instance_variable_set("@#{attr}", val)
+      end
+    end
+  end
+  def registrar_atributo(tipo, named)
+    @atributos ||= {}
+    @atributos[named] = tipo
+  end
+  def registrar_validacion(validaciones, named)
+    @validaciones ||= {}
+    @validaciones[named] = validaciones
+  end
   def atributos
-    @atributos || {}
+    ancestors.drop(1)
+             .select { |a| a.respond_to?(:atributos) }
+             .reduce(@atributos || {}) { |acc, ancestor| ancestor.atributos.merge(acc) }
+  end                                  #el acc corresponde a los atributos que tengo y voy acumulando
+  def validaciones
+    ancestors.drop(1)
+             .select { |a| a.respond_to?(:validaciones) }
+             .reduce(@validaciones || {}) { |acc, ancestor| ancestor.validaciones.merge(acc) }
   end
-
 
   def all_instances
     tabla = TADB::DB.table(self.name)
-    tabla.entries.map do |fila|
+    propios = tabla.entries.map do |fila|
       obj = self.new
       fila.each do |key, value|
         if key == :id
@@ -40,17 +63,17 @@ module Storage
               listaObjetos=[]
               lista.split(",").each do |id|
                 objeto = tipo.find_by_id(id).first
-                listaObjetos<<objeto.inspect
+                listaObjetos<<objeto
               end
 
-              obj.send("#{key}=",  listaObjetos)
+              obj.send("#{key}=",  listaObjetos) #EL INSPECT LO TRANSFORMA EN STRING HACIENDO QUE SE ROMPA
             else
               obj.send("#{key}=", value.split(","))
             end
           else
           if (tipo.is_a?Storage)
             objeto = tipo.find_by_id(value).first
-            obj.send("#{key}=", objeto.inspect)
+            obj.send("#{key}=", objeto)
           else
            obj.send("#{key}=", value)
           end
@@ -60,7 +83,10 @@ module Storage
         end
       obj
     end
+    subclase = ObjectSpace.each_object(Class).select { |clase | clase < self }.flat_map{|clase|clase.all_instances}
+    propios + subclase
   end
+
 end
 
 
