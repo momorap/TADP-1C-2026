@@ -7,16 +7,15 @@ module Persona
   extend Storage
   include Persistible
   extend FindBy
-  has_one String, named: :first_name
-  has_one String, named: :last_name
-  has_one Numeric, named: :age
-  has_one Boolean, named: :admin
+  include Validaciones
+  has_one Numeric, named: :dni
 end
 
 class Person
   extend Storage
   include Persistible
   extend FindBy
+  include Persona
   has_one String, named: :first_name
   has_one String, named: :last_name
   has_one Numeric, named: :age
@@ -70,13 +69,24 @@ class Student
   has_many Grade, named: :grades, validate: proc{ value > 2 }
 end
 =end
+
 class Student
   extend Storage
   extend FindBy
   include Persistible
   include Validaciones
+  include Persona
   has_one String, named: :full_name, default: "natalia natalia"
   has_one Grade, named: :grade, default: Grade.new, no_blank: true
+end
+class Profesor
+  extend Storage
+  extend FindBy
+  include Persistible
+  include Validaciones
+  has_one Numeric, named: :age, from: 28, to: 100
+  has_one String, named: :name, default: "Maria Mendez"
+  has_many Student, named: :estudiantes
 end
 class Grade
   extend Storage
@@ -84,4 +94,27 @@ class Grade
   include Persistible
   include Validaciones
   has_one Numeric, named: :value
+end
+
+module Person1
+  extend Storage
+  extend FindBy
+  include Persistible
+  include Validaciones
+  has_one String, named: :full_name
+end
+class Student1
+  extend Storage
+  extend FindBy
+  include Persistible
+  include Validaciones
+  include Person1
+  has_one Grade, named: :grade
+end
+class AssistantProfessor < Student1
+  extend Storage
+  extend FindBy
+  include Persistible
+  include Validaciones
+  has_one String, named: :type
 end

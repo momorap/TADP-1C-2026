@@ -1,35 +1,23 @@
 # frozen_string_literal: true
 
 module Persistible
-
   def save!
     self.validate!
     tabla = TADB::DB.table(self.class.name)
     datos = {}
     self.class.atributos.each do |nombreAtributo,tipo|
-      if(self.send(nombreAtributo).is_a? Array)
-        if(tipo.is_a?Storage)
-          lista = self.instance_variable_get("@#{nombreAtributo}")
-          listaIds=[]
-          lista.each do |objeto|
-            objeto.save!
-            listaIds<<objeto.id
-          end
-          datos[nombreAtributo] = listaIds.join(",")
-        else
-          datos[nombreAtributo] = self.instance_variable_get("@#{nombreAtributo}").join(",")
-          end
-      else
-          if(tipo.is_a?Storage)
-            objeto = self.instance_variable_get("@#{nombreAtributo}")
-            objeto.save!
-            datos[nombreAtributo] = objeto.id
-          else
-            datos[nombreAtributo] = instance_variable_get("@#{nombreAtributo}")
-          end
+      contenido = get_contenido(nombreAtributo).nil? ? self.defaults[nombreAtributo] : get_contenido(nombreAtributo)
+      if(es_persistible_compuesto(nombreAtributo,tipo,contenido))
+        contenido = contenido.map { |o| o.save! }.join(",")
+      else if (es_primitivo_compuesto(nombreAtributo,tipo,contenido))
+             contenido = contenido.join(",")
+           else if(es_persistible(tipo,contenido))
+                  contenido =  contenido.save!
+                end
+           end
       end
+      datos[nombreAtributo] = contenido
     end
-
     datos = datos.transform_values { |v| v.nil? ? "" : v }
 
     if @id.nil?
@@ -48,37 +36,24 @@ module Persistible
     tabla= verificar_persistencia
     entrada = tabla.entries.find { |e| e[:id] == @id }
     self.class.atributos.each do |nombreAtributo,tipo|
-      if(self.send(nombreAtributo).is_a? Array)
-        lista = entrada[nombreAtributo]
-        if(tipo.is_a?Storage)
-          listaObjetos=[]
-          lista.split(",").each do |id|
-            objeto = tipo.find_by_id(id).first
-            listaObjetos<<objeto
-          end
-          instance_variable_set("@#{nombreAtributo}", listaObjetos)
-        else
-          instance_variable_set("@#{nombreAtributo}", lista.split(","))
-        end
-        else
-          if(tipo.is_a?Storage)
-            objeto = tipo.new
-            objeto.instance_variable_set("@id",entrada[nombreAtributo] )
-            objeto.refresh!
-            instance_variable_set("@#{nombreAtributo}", objeto)
-          else
-            instance_variable_set("@#{nombreAtributo}", entrada[nombreAtributo] == "" ? nil : entrada[nombreAtributo])
-          end
+      contenido = entrada[nombreAtributo]
+      if(es_persistible_compuesto(nombreAtributo,tipo,contenido))
+        contenido= contenido.split(",").map{|id| tipo.find_by_id(id).first }
+      else if(es_primitivo_compuesto(nombreAtributo,tipo,contenido))
+                 contenido = contenido.split(",")
+           else  if(es_persistible(tipo,contenido))
+                 contenido = tipo.find_by_id(contenido).first
+                 end
+           end
       end
+      set_contenido(nombreAtributo,contenido)
     end
   end
-
   def forget!
     tabla = verificar_persistencia
     tabla.delete(@id)
     @id = nil
   end
-
   def verificar_persistencia
     raise "No fue persistido" unless @id
     tabla = TADB::DB.table(self.class.name)
@@ -128,8 +103,38 @@ module Persistible
     end
   end
   end
+
+
+  # CHEQUEADORES DE PRIMITIVOS, COMPUESTOS , PERSISTIBLES
+  private
+  def es_persistible_compuesto(nombreAtributo,tipo,contenido)
+    es_compuesto(nombreAtributo) and es_persistible(tipo,contenido)
+  end
+  private
+  def es_persistible(tipo,contenido)
+    tipo.is_a?Storage and !contenido.nil?
+  end
+  private
+  def es_primitivo_compuesto(nombreAtributo,tipo,contenido)
+    es_compuesto(nombreAtributo) and !(es_persistible(tipo,contenido))
+  end
+  private
+  def es_compuesto(nombreAtributo)
+    self.send(nombreAtributo).is_a? Array
+  end
+  # OBTENER Y PONER CONTENIDO
+  private
+  def get_contenido(nombreAtributo)
+    self.instance_variable_get("@#{nombreAtributo}")
+  end
+  private
+  def set_contenido(nombreAtributo,contenido)
+    instance_variable_set("@#{nombreAtributo}", contenido == "" ? nil :contenido)
+  end
+
 end
-module Validaciones
+module Validaciones #TODO repensar si es lo mejor porque lo tendriamos que agregar a cada uno
+  #podria ser objetos a parte
   def no_blank(valor_validacion, valor)
     !(valor_validacion && (valor.nil? || valor == ""))
   end

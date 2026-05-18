@@ -24,9 +24,12 @@ module Storage
     @defaults ||= {}
     @defaults[named] = default
     define_method(:initialize) do
-      self.class.instance_variable_get(:@defaults).each do |attr, val|
+      self.class.defaults.each do |attr, val|
         instance_variable_set("@#{attr}", val)
       end
+    end
+    define_method(:defaults) do
+      self.class.defaults
     end
   end
   def registrar_atributo(tipo, named)
@@ -41,13 +44,18 @@ module Storage
     ancestors.drop(1)
              .select { |a| a.respond_to?(:atributos) }
              .reduce(@atributos || {}) { |acc, ancestor| ancestor.atributos.merge(acc) }
-  end                                  #el acc corresponde a los atributos que tengo y voy acumulando
+  end         #el acc corresponde a los atributos que tengo y voy acumulando
+
   def validaciones
     ancestors.drop(1)
              .select { |a| a.respond_to?(:validaciones) }
              .reduce(@validaciones || {}) { |acc, ancestor| ancestor.validaciones.merge(acc) }
   end
-
+  def defaults
+    ancestors.drop(1)
+             .select { |a| a.respond_to?(:defaults) }
+             .reduce(@defaults || {}) { |acc, ancestor| ancestor.defaults.merge(acc) }
+  end
   def all_instances
     tabla = TADB::DB.table(self.name)
     propios = tabla.entries.map do |fila|
@@ -100,11 +108,9 @@ module FindBy
     atributo = method_str.sub("find_by_", "").to_sym
 
     raise ArgumentError, "find_by recibe un solo argumento" unless args.size == 1
-
+    raise "No es un atributo propio" unless (self.atributos.key?(atributo) || atributo == :id)
     valor_buscado = args.first
-
-    all_instances.select do |instancia|
-      instancia.respond_to?(atributo) &&
+        all_instances.select do |instancia|
         instancia.method(atributo).arity == 0 &&
         instancia.send(atributo) == valor_buscado
     end
