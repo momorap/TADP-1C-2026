@@ -6,12 +6,10 @@ describe 'testeo de implementaciones' do
     @persona.last_name = "porcheto"
     @persona.age = 8
     @persona.admin = true
-    @persona.dni=3344
     @persona.save!
     @estudiante = Student.new
     @estudiante.full_name = "Tobias Fischer"
     @estudiante.grade.value = 9
-    @estudiante.dni=3344
     @estudiante.save!
     @profesor = Profesor.new
     @profesor.estudiantes.push(@estudiante)
@@ -27,7 +25,7 @@ describe 'testeo de implementaciones' do
       expect(Person.atributos[:first_name]).to eq String
       expect(Person.atributos[:dni]).to eq Numeric # herencia de atributos
       expect(Student.atributos[:dni]).to eq Numeric # herencia de atributos
-      expect(@persona.dni).to be 3344
+      expect(@persona.dni).to be 3344 # herencia de default
       expect(@profesor.name).to eq "Maria Mendez" # default
     end
     it 'test save' do
@@ -42,13 +40,14 @@ describe 'testeo de implementaciones' do
       @persona.first_name = "pepe"
       expect(@persona.first_name).to eq "pepe"              # Retorna "pepe"
       @persona.refresh!
-      expect(@persona.first_name).to eq "raul"               # Retorna "jose"
+      expect(@persona.first_name).to eq "raul"               # Retorna "Raul"
       expect { Person.new.refresh! }.to raise_error(RuntimeError, "No fue persistido")
       @profesor.name= nil
       @profesor.save!
       expect(@profesor.name).to be_nil
       @profesor.refresh!
       expect(@profesor.name).to eq "Maria Mendez" # el save tendria que haber guardado el default y en el refresh se recarga
+
     end
     it 'test forget!' do
       p = Person.new
@@ -95,7 +94,32 @@ describe 'testeo de implementaciones' do
   end
   it 'test find_by_<what> con herencia de tipos' do
     expect(Persona.find_by_dni(3344).length).to eq 2 #un estudiante y una persona
-    expect{Persona.find_by_full_name("Tobias Fischer")}.to raise_error(RuntimeError)
+    expect{Persona.find_by_full_name("Tobias Fischer")}.to raise_error(RuntimeError) # no todas las personas entienden full_name
+  end
+  before do
+    @estudiante2 = Student2.new
+    @estudiante3 = Student1.new
+  end
+  it 'test validate por tipo' do
+    @estudiante3.full_name = 5
+    expect{@estudiante3.save!}.to raise_error(RuntimeError) # Falla! El nombre no es un String!
+    @estudiante3.full_name = "pepe botella" # Pasa: grade es nil, pero eso vale.
+    expect(@estudiante3.grade).to be_nil
+    expect(@estudiante3.save!).not_to be_nil
+    @estudiante3.grade = Grade.new
+    @estudiante3.grade.value = "nota"
+    expect{@estudiante3.save!}.to raise_error(RuntimeError)  # Falla! grade.value no es un Number
+  end
+  it 'test validaciones de contenido' do
+    @estudiante2.full_name = ""
+    expect{@estudiante2.save!}.to raise_error(RuntimeError) # falla nombre vacio
+    @estudiante2.full_name = "emanuel ortega"
+    @estudiante2.age = 15
+    expect{@estudiante2.save!}.to raise_error(RuntimeError)  # Falla! La edad es menor a 18!
+    @estudiante2.age = 22
+    @estudiante2.grades.push(Grade.new)
+    @estudiante2.grades.last.value=1
+    expect{@estudiante2.save!}.to raise_error(RuntimeError) # Falla! grade.value no es > 2!
   end
 end
 

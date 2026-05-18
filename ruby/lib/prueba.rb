@@ -8,7 +8,7 @@ module Persona
   include Persistible
   extend FindBy
   include Validaciones
-  has_one Numeric, named: :dni
+  has_one Numeric, named: :dni, default: 3344
 end
 
 class Person
@@ -59,7 +59,9 @@ class Student
     self.full_name.split(' ')[1] === last_name
   end
 end
-class Student
+
+=end
+class Student2
   extend Storage
   extend FindBy
   include Persistible
@@ -68,8 +70,6 @@ class Student
   has_one Numeric, named: :age, from: 18, to: 100
   has_many Grade, named: :grades, validate: proc{ value > 2 }
 end
-=end
-
 class Student
   extend Storage
   extend FindBy

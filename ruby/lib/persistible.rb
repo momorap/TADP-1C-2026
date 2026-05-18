@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 module Persistible
+
+  ###################################   SAVE!    #########################################
   def save!
     self.validate!
     tabla = TADB::DB.table(self.class.name)
@@ -28,10 +30,8 @@ module Persistible
       tabla.insert(datos)
     end
   end
-  def id
-    @id
-  end
 
+  ###################################   REFRESH!    #########################################
   def refresh!
     tabla= verificar_persistencia
     entrada = tabla.entries.find { |e| e[:id] == @id }
@@ -49,11 +49,13 @@ module Persistible
       set_contenido(nombreAtributo,contenido)
     end
   end
+  ###############################  FORGET!  #############################################
   def forget!
     tabla = verificar_persistencia
     tabla.delete(@id)
     @id = nil
   end
+  ###################################   AUXILIARES    #########################################
   def verificar_persistencia
     raise "No fue persistido" unless @id
     tabla = TADB::DB.table(self.class.name)
@@ -66,13 +68,18 @@ module Persistible
                 (valor == "" ? nil : valor).inspect }.join(", ") #el inspect aca para que se muestren los
     "#{self.class.name}(#{valores})"                                     # los objetos que estan dentro de otros lindos
   end
+  #################################### GETTER ID ########################################
+  def id
+    @id
+  end
+  ###################################   VALIDATE!    #########################################
   def validate!
     self.class.atributos.each do |nombreAtributo,tipo|
       if(self.send(nombreAtributo).is_a? Array)
         lista = self.instance_variable_get("@#{nombreAtributo}")
         if(tipo.is_a?Storage)
           lista.each do |objeto|
-            objeto.validate!
+            !(objeto.nil?) ? objeto.validate! : {} # capaz puede ser de otra forma, pero es que me exploto en el test porq nil no entiende validate
             validaciones =self.class.validaciones[nombreAtributo]
             validaciones.each do |nombre_validacion, valor_validacion|
               raise " #{nombreAtributo} no cumple con #{nombre_validacion}" unless send(nombre_validacion, valor_validacion, objeto)
@@ -80,7 +87,6 @@ module Persistible
           end
         else
           lista.each do |atributo|
-            # validaciones =self.validaciones[nombreAtributo]
             raise " #{nombreAtributo} no es del tipo #{tipo}" unless atributo.is_a?tipo or atributo.nil?
             validaciones =self.class.validaciones[nombreAtributo]
             validaciones.each do |nombre_validacion, valor_validacion|
@@ -92,7 +98,7 @@ module Persistible
       else
         atributo = self.instance_variable_get("@#{nombreAtributo}")
         if(tipo.is_a?Storage)
-          atributo.validate!
+          !(atributo.nil?) ? atributo.validate! : {}
         else
           raise " #{nombreAtributo} no es del tipo #{tipo}" unless atributo.is_a?tipo or atributo.nil?
         end
@@ -104,8 +110,7 @@ module Persistible
   end
   end
 
-
-  # CHEQUEADORES DE PRIMITIVOS, COMPUESTOS , PERSISTIBLES
+  ##################   CHEQUEADORES DE PRIMITIVOS, COMPUESTOS , PERSISTIBLES    #########################
   private
   def es_persistible_compuesto(nombreAtributo,tipo,contenido)
     es_compuesto(nombreAtributo) and es_persistible(tipo,contenido)
@@ -122,7 +127,7 @@ module Persistible
   def es_compuesto(nombreAtributo)
     self.send(nombreAtributo).is_a? Array
   end
-  # OBTENER Y PONER CONTENIDO
+  ###########################   GETTER Y SETTER DE CONTENIDO  ###################################
   private
   def get_contenido(nombreAtributo)
     self.instance_variable_get("@#{nombreAtributo}")
@@ -131,8 +136,8 @@ module Persistible
   def set_contenido(nombreAtributo,contenido)
     instance_variable_set("@#{nombreAtributo}", contenido == "" ? nil :contenido)
   end
-
 end
+
 module Validaciones #TODO repensar si es lo mejor porque lo tendriamos que agregar a cada uno
   #podria ser objetos a parte
   def no_blank(valor_validacion, valor)

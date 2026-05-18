@@ -2,13 +2,14 @@
 require_relative 'persistible'
 #todos los metodos del punto 1.
 module Storage
+  #################################### HAS ONE ########################################
   def has_one(tipo, named:, default: nil ,**validaciones)
     registrar_atributo(tipo, named)
     registrar_validacion(validaciones, named)
     attr_accessor named
     registrar_default(named,default)
   end
-
+  #################################### HAS MANY ########################################
   def has_many(tipo, named:,default: nil,**validaciones)
     registrar_atributo(tipo, named)
     registrar_validacion(validaciones, named)
@@ -20,6 +21,7 @@ module Storage
     end
     registrar_default(named,default)
   end
+  #################################### REGISTROS ########################################
   def registrar_default(named, default)
     @defaults ||= {}
     @defaults[named] = default
@@ -40,6 +42,8 @@ module Storage
     @validaciones ||= {}
     @validaciones[named] = validaciones
   end
+  #################################### GETTERS ########################################
+
   def atributos
     ancestors.drop(1)
              .select { |a| a.respond_to?(:atributos) }
@@ -56,6 +60,8 @@ module Storage
              .select { |a| a.respond_to?(:defaults) }
              .reduce(@defaults || {}) { |acc, ancestor| ancestor.defaults.merge(acc) }
   end
+  #################################### ALL INSTANCES ########################################
+
   def all_instances
     tabla = TADB::DB.table(self.name)
     propios = tabla.entries.map do |fila|
