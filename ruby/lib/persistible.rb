@@ -73,7 +73,6 @@ module Persistible
     @id
   end
   ###################################   VALIDATE!    #########################################
-
   def validate!
     self.class.atributos.each do |nombreAtributo,tipo|
       contenido = get_contenido(nombreAtributo)

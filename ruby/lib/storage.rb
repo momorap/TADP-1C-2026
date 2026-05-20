@@ -43,7 +43,6 @@ module Storage
     @validaciones[named] = validaciones
   end
   #################################### GETTERS ########################################
-
   def atributos
     ancestors.drop(1)
              .select { |a| a.respond_to?(:atributos) }
@@ -61,33 +60,45 @@ module Storage
              .reduce(@defaults || {}) { |acc, ancestor| ancestor.defaults.merge(acc) }
   end
   #################################### ALL INSTANCES ########################################
-def all_instances
-  tabla = TADB::DB.table(self.name)
-  propios = tabla.entries.map do |fila|
-    obj = self.new
-    fila.each do |key, value|
-      if key == :id
-        obj.instance_variable_set("@id", value)
-      else
-        tipo = self.atributos[key]
-        if(es_compuesto(obj,key))
-          value = value.split(",")
-          if(es_persistible(tipo,value))
-            value = value.map{ |id| obtener_por_id(tipo,id)}
-          end
+  def all_instances_self
+    tabla = TADB::DB.table(self.name)
+    tabla.entries.map do |fila|
+      obj = self.new
+      fila.each do |key, value|
+        if key == :id
+          obj.instance_variable_set("@id", value)
         else
-          if(es_persistible(tipo,value))
-            value = obtener_por_id(tipo,value)
+          tipo = self.atributos[key]
+          if(es_compuesto(obj,key))
+            value = value.split(",")
+            if(es_persistible(tipo,value))
+              value = value.map{ |id| obtener_por_id(tipo,id)}
+            end
+          else
+            if(es_persistible(tipo,value))
+              value = obtener_por_id(tipo,value)
+            end
           end
+          obj.send("#{key}=", value)
         end
-        obj.send("#{key}=", value)
-        end
+      end
+      obj
     end
-    obj
-  end
-  subclase = ObjectSpace.each_object(Class).select { |clase | clase < self }.flat_map{|clase|clase.all_instances}
-  propios + subclase
 end
+  def all_instances
+    clases =
+      if self.is_a?(Class)
+        ObjectSpace.each_object(Class).select do |clase|
+          clase == self || clase < self
+        end
+      else
+        ObjectSpace.each_object(Class).select do |clase|
+          clase.included_modules.include?(self)
+        end
+      end
+
+    clases.flat_map{|clase| clase.all_instances_self}
+  end
   ###################################  CHEQUEDORES PERSISTIBLES Y COMPUESTOS  ################################################
   def es_compuesto(obj,key)
     obj.send(key).is_a? Array
@@ -109,11 +120,11 @@ module FindBy
 
     atributo = method_str.sub("find_by_", "").to_sym
 
-    raise ArgumentError, "find_by recibe un solo argumento" unless args.size == 1
-    raise "No es un atributo propio" unless (self.atributos.key?(atributo) || atributo == :id)
+    raise  "No es un atributo propio" unless (self.instance_methods.include?atributo)
+    raise ArgumentError, "El metodo utilizado recibe argumentos" unless args.size == 1 and self.instance_method(atributo).arity == 0
+
     valor_buscado = args.first
         all_instances.select do |instancia|
-        instancia.method(atributo).arity == 0 &&
         instancia.send(atributo) == valor_buscado
     end
   end
