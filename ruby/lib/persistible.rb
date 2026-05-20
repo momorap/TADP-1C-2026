@@ -73,43 +73,41 @@ module Persistible
     @id
   end
   ###################################   VALIDATE!    #########################################
+
   def validate!
     self.class.atributos.each do |nombreAtributo,tipo|
-      if(self.send(nombreAtributo).is_a? Array)
-        lista = self.instance_variable_get("@#{nombreAtributo}")
-        if(tipo.is_a?Storage)
-          lista.each do |objeto|
-            !(objeto.nil?) ? objeto.validate! : {} # capaz puede ser de otra forma, pero es que me exploto en el test porq nil no entiende validate
-            validaciones =self.class.validaciones[nombreAtributo]
-            validaciones.each do |nombre_validacion, valor_validacion|
-              raise " #{nombreAtributo} no cumple con #{nombre_validacion}" unless send(nombre_validacion, valor_validacion, objeto)
-              end
-          end
-        else
-          lista.each do |atributo|
-            raise " #{nombreAtributo} no es del tipo #{tipo}" unless atributo.is_a?tipo or atributo.nil?
-            validaciones =self.class.validaciones[nombreAtributo]
-            validaciones.each do |nombre_validacion, valor_validacion|
-              raise " #{nombreAtributo} no cumple con #{nombre_validacion}" unless send(nombre_validacion, valor_validacion, atributo)
-            end
-          end
+      contenido = get_contenido(nombreAtributo)
+      if(es_compuesto(nombreAtributo))
+        contenido.each do |objeto|
+          validar_caso_persitible(tipo,objeto)
+          validacion_general(nombreAtributo,tipo,objeto)
         end
-
       else
-        atributo = self.instance_variable_get("@#{nombreAtributo}")
-        if(tipo.is_a?Storage)
-          !(atributo.nil?) ? atributo.validate! : {}
-        else
-          raise " #{nombreAtributo} no es del tipo #{tipo}" unless atributo.is_a?tipo or atributo.nil?
-        end
-        validaciones =self.class.validaciones[nombreAtributo]
-        validaciones.each do |nombre_validacion, valor_validacion|
-          raise " #{nombreAtributo} no cumple con #{nombre_validacion}" unless send(nombre_validacion, valor_validacion, atributo)
+        validar_caso_persitible(tipo,contenido)
+        validacion_general(nombreAtributo,tipo,contenido)
       end
     end
   end
+  #############################################   VALIDACION SI ES PERSISTIBLE   ################################################################################
+  def validar_caso_persitible(tipo,objeto)
+    if(es_persistible(tipo,objeto))
+      objeto.validate!
+    end
   end
-
+  ############################## MANEJO DE ERRORES DE VALIDACIONES ##################################################################
+  def validaciones_particulares(nombreAtributo,atributo)
+    validaciones =self.class.validaciones[nombreAtributo]
+    validaciones.each do |nombre_validacion, valor_validacion|
+      raise " #{nombreAtributo} no cumple con #{nombre_validacion}" unless VALIDACIONES[nombre_validacion].validar(valor_validacion, atributo)
+    end
+  end
+  def validacion_tipo(nombreAtributo,tipo,atributo)
+    raise " #{nombreAtributo} no es del tipo #{tipo}" unless atributo.is_a?tipo or atributo.nil?
+  end
+  def validacion_general(nombreAtributo,tipo,atributo)
+    validaciones_particulares(nombreAtributo,atributo)
+    validacion_tipo(nombreAtributo,tipo,atributo)
+  end
   ##################   CHEQUEADORES DE PRIMITIVOS, COMPUESTOS , PERSISTIBLES    #########################
   private
   def es_persistible_compuesto(nombreAtributo,tipo,contenido)
@@ -136,24 +134,6 @@ module Persistible
   def set_contenido(nombreAtributo,contenido)
     instance_variable_set("@#{nombreAtributo}", contenido == "" ? nil :contenido)
   end
+
 end
-
-module Validaciones #TODO repensar si es lo mejor porque lo tendriamos que agregar a cada uno
-  #podria ser objetos a parte
-  def no_blank(valor_validacion, valor)
-    !(valor_validacion && (valor.nil? || valor == ""))
-  end
-  def from(valor_validacion, valor)
-    valor >= valor_validacion
-  end
-
-  def to(valor_validacion, valor)
-    valor <= valor_validacion
-  end
-
-  def validate(valor_validacion, valor)
-    valor.instance_eval(&valor_validacion)
-  end
-end
-
 

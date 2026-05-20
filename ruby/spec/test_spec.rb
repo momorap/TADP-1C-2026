@@ -15,8 +15,7 @@ describe 'testeo de implementaciones' do
     @profesor.estudiantes.push(@estudiante)
     @profesor.age = 29
     @profesor.save!
-
-    end
+  end
     it 'test has_one' do
       expect(@persona.age).to be 8
       expect(@persona.admin).to be true

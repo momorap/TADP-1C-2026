@@ -61,50 +61,46 @@ module Storage
              .reduce(@defaults || {}) { |acc, ancestor| ancestor.defaults.merge(acc) }
   end
   #################################### ALL INSTANCES ########################################
-
-  def all_instances
-    tabla = TADB::DB.table(self.name)
-    propios = tabla.entries.map do |fila|
-      obj = self.new
-      fila.each do |key, value|
-        if key == :id
-          obj.instance_variable_set("@id", value)
+def all_instances
+  tabla = TADB::DB.table(self.name)
+  propios = tabla.entries.map do |fila|
+    obj = self.new
+    fila.each do |key, value|
+      if key == :id
+        obj.instance_variable_set("@id", value)
+      else
+        tipo = self.atributos[key]
+        if(es_compuesto(obj,key))
+          value = value.split(",")
+          if(es_persistible(tipo,value))
+            value = value.map{ |id| obtener_por_id(tipo,id)}
+          end
         else
-          tipo = self.atributos[key]
-          if(obj.send(key).is_a? Array)
-            lista = value
-            if(tipo.is_a?Storage)
-              listaObjetos=[]
-              lista.split(",").each do |id|
-                objeto = tipo.find_by_id(id).first
-                listaObjetos<<objeto
-              end
-
-              obj.send("#{key}=",  listaObjetos) #EL INSPECT LO TRANSFORMA EN STRING HACIENDO QUE SE ROMPA
-            else
-              obj.send("#{key}=", value.split(","))
-            end
-          else
-          if (tipo.is_a?Storage)
-            objeto = tipo.find_by_id(value).first
-            obj.send("#{key}=", objeto)
-          else
-           obj.send("#{key}=", value)
-          end
-
-          end
+          if(es_persistible(tipo,value))
+            value = obtener_por_id(tipo,value)
           end
         end
-      obj
+        obj.send("#{key}=", value)
+        end
     end
-    subclase = ObjectSpace.each_object(Class).select { |clase | clase < self }.flat_map{|clase|clase.all_instances}
-    propios + subclase
+    obj
   end
-
+  subclase = ObjectSpace.each_object(Class).select { |clase | clase < self }.flat_map{|clase|clase.all_instances}
+  propios + subclase
 end
-
-
-
+  ###################################  CHEQUEDORES PERSISTIBLES Y COMPUESTOS  ################################################
+  def es_compuesto(obj,key)
+    obj.send(key).is_a? Array
+  end
+  def es_persistible(tipo,value)
+    tipo.is_a?Storage and !value.nil?
+  end
+  ###################################  AUXILIARES  ################################################
+  def obtener_por_id(tipo,id)
+    tipo.find_by_id(id).first
+  end
+end
+##############################################  FIND BY #################################################################
 module FindBy
   def method_missing(method_name, *args)
     method_str = method_name.to_s
