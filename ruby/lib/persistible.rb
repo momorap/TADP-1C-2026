@@ -5,21 +5,31 @@ module Persistible
   ###################################   SAVE!    #########################################
   def save!
     self.validate!
+
     tabla = TADB::DB.table(self.class.name)
-    datos = {}
-    self.class.atributos.each do |nombreAtributo,tipo|
-      contenido = get_contenido(nombreAtributo).nil? ? self.defaults[nombreAtributo] : get_contenido(nombreAtributo)
-      if(es_persistible_compuesto(nombreAtributo,tipo,contenido))
-        contenido = contenido.map { |o| o.save! }.join(",")
-      else if (es_primitivo_compuesto(nombreAtributo,tipo,contenido))
-             contenido = contenido.join(",")
-           else if(es_persistible(tipo,contenido))
-                  contenido =  contenido.save!
-                end
-           end
+
+    datos =
+      self.class.atributos.reduce({}) do |acc, (nombre_atributo, tipo)|
+        contenido =
+          get_contenido(nombre_atributo).nil? ?
+            defaults[nombre_atributo] :
+            get_contenido(nombre_atributo)
+
+        contenido =
+          if es_persistible_compuesto(nombre_atributo, tipo, contenido)
+            contenido.map(&:save!).join(",")
+          elsif es_primitivo_compuesto(nombre_atributo, tipo, contenido)
+            contenido.join(",")
+          elsif es_persistible(tipo, contenido)
+            contenido.save!
+          else
+            contenido
+          end
+
+        acc[nombre_atributo] = contenido
+        acc
       end
-      datos[nombreAtributo] = contenido
-    end
+
     datos = datos.transform_values { |v| v.nil? ? "" : v }
 
     if @id.nil?
@@ -30,23 +40,26 @@ module Persistible
       tabla.insert(datos)
     end
   end
-
   ###################################   REFRESH!    #########################################
   def refresh!
-    tabla= verificar_persistencia
+    tabla = verificar_persistencia
     entrada = tabla.entries.find { |e| e[:id] == @id }
-    self.class.atributos.each do |nombreAtributo,tipo|
-      contenido = entrada[nombreAtributo]
-      if(es_persistible_compuesto(nombreAtributo,tipo,contenido))
-        contenido= contenido.split(",").map{|id| tipo.find_by_id(id).first }
-      else if(es_primitivo_compuesto(nombreAtributo,tipo,contenido))
-                 contenido = contenido.split(",")
-           else  if(es_persistible(tipo,contenido))
-                 contenido = tipo.find_by_id(contenido).first
-                 end
-           end
-      end
-      set_contenido(nombreAtributo,contenido)
+
+    self.class.atributos.reduce(self) do |obj, (nombre_atributo, tipo)|
+      contenido = entrada[nombre_atributo]
+
+      contenido =
+        if es_persistible_compuesto(nombre_atributo, tipo, contenido)
+          contenido.split(",").map { |id| tipo.find_by_id(id).first }
+        elsif es_primitivo_compuesto(nombre_atributo, tipo, contenido)
+          contenido.split(",")
+        elsif es_persistible(tipo, contenido)
+          tipo.find_by_id(contenido).first
+        else
+          contenido
+        end
+
+      set_contenido(nombre_atributo, contenido)
     end
   end
   ###############################  FORGET!  #############################################
