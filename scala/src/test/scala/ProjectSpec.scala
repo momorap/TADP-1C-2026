@@ -10,6 +10,25 @@ class ProjectSpec extends AnyFreeSpec {
         Prueba.materia shouldBe "tadp"
       }
     }
+
   }
 
+  "Prueba cara"-{
+    "Si sale cara y apuesto 200 deberia devolver 400" in {
+      cara.dineroADevolver("Cara", 200) shouldBe 400
+    }
+    "Si sale cruz y apuesto 200 deberia devolver 400" in {
+      cara.dineroADevolver("Cruz", 200) shouldBe 0
+    }
+  }
+
+  "Prueba cruz"-{
+    "Si sale cruz y apuesto 200 deberia devolver 400" in {
+      cruz.dineroADevolver("Cruz", 200) shouldBe 400
+    }
+
+    "Si sale cara deberia devolver siempre 0" in {
+      cruz.dineroADevolver("Cara", 200) shouldBe 0
+    }
+  }
 }
