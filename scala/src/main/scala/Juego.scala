@@ -1,23 +1,26 @@
+trait Juego[A <: Apuesta]  {
 
-trait Juego[A <: Apuesta] (val jugadas : List[Jugada]) {
-  def jugar (apuestas:A): Double =
-
+  def _jugadas: List[Jugada]
+  def jugadas: List[Jugada] = _jugadas
+  def jugar (apuesta:A): Double
   def ejecutar : Object
 }
 
 trait JuegoApuestaSimple extends Juego[Apuesta] {
-  override def jugar(apuestas: Apuesta): Double =
-    resultado = this.ejecutar()
-    return apuestas.jugada.dineroADevolver(resultado, apuesta.monto)
+  override def jugar(apuesta: Apuesta): Double =
+   val resultado : Object = this.ejecutar
+    return apuesta.jugada.dineroADevolver(resultado, apuesta.monto)
 }
 
-trait JuegoApuestaCompuesta extends Juego[Apuesta] {
-  override def jugar(apuestas: List<Apuesta>): Double = {
-    resultado = this.ejecutar()
-    return // TODO FOLD
+trait JuegoApuestaCompuesta extends Juego[apuestaCompuesta] {
+  override def jugar(apuesta: apuestaCompuesta): Double = {
+     val resultado : Object = this.ejecutar
+       apuesta.apuestasSimples.foldLeft(0.0) { (plataAcumulada, apuestaIndividual) =>
+       val plataGanada = apuestaIndividual.jugada.dineroADevolver(resultado, apuestaIndividual.monto)
+       plataAcumulada + plataGanada
+    }
   }
 }
-
 
 /*
 trait Resultado
@@ -37,17 +40,16 @@ trait Jugada(val _multiplicador: Double) {
   def ganaste (resultado: Object): Boolean
 }
 
-class CaraCruz extends Juego {
+object CaraCruz extends JuegoApuestaSimple{
 
-  def tirarMoneda(): String{
+  override val _jugadas: List[Jugada] = List(cara, cruz)
 
+  override def ejecutar: Object = {
+    val jugadasMezcladas = scala.util.Random.shuffle(this.jugadas)
+    return jugadasMezcladas.head
   }
 
-  def jugar(apuesta: Apuesta): Double = {
-    //ver a qué jugada del juego quiere jugar
-    //tirar la moneda
-    //llamar a la jugada con el resultado y la plata apostada
-  }
+
 }
 
 object cara extends Jugada(_multiplicador = 2) {
@@ -67,5 +69,7 @@ class Apuesta (_unaJugada: Jugada, _unMonto:Double) {
   def monto : Double = _unMonto
 }
 
-trait ApuestaCompuesta (val _apuestas : List[Apuesta]) extends Apuesta
+ trait apuestaCompuesta (val _apuestas : List[Apuesta]) extends Apuesta{
+   def apuestasSimples : List[Apuesta] = _apuestas
+ }
 
