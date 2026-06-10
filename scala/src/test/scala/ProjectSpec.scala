@@ -33,9 +33,25 @@ class ProjectSpec extends AnyFreeSpec {
   }*/
 
   "Prueba Cara-Cruz"-{
+
     "Si apuesto cara con 200 pesos deberia terminar con 400 o 0" in{
       val apuesta = new Apuesta(cara,200)
-      CaraCruz.jugar(apuesta) should(be(0) or be(400))
+      caraCruz.jugar(apuesta) should(be(0) or be(400))
     }
+
+    "Si apuesto rojo en cara cruz debería lanzar una excepción" in{
+      val apuesta = new Apuesta(rojo,200)
+      assertThrows[IllegalArgumentException] {
+        caraCruz.jugar(apuesta)
+      }
+    }
+  }
+
+  "Prueba Cara-Cruz con un jugador real"-{
+    val jugador = new Jugador(200)
+    val apuesta = new ApuestaSimple(cara , 200)
+    jugador.apostar(caraCruz,apuesta)
+    info(s"El dinero del jugador tras la apuesta es: ${jugador.dinero}")
+    jugador.dinero should(be(0) or be(400))
   }
 }
