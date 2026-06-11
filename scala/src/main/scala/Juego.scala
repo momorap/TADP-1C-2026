@@ -1,35 +1,64 @@
-import scala.util.Try
+import scala.util.{Try, Success, Failure}
 
-trait Juego {
+trait Juego[T] {
 
-  def _jugadas: List[Jugada]
 
-  def jugadas: List[Jugada] = _jugadas
+
+  def _jugadas: List[Jugada[T]]
+
+  def jugadas: List[Jugada[T]] = _jugadas
 
   //def jugar (apuesta:A): Double
-  def ejecutar: Object
+  def ejecutar: T
 
-  def jugadaValida(jugada: Jugada): Boolean = {
+  def jugadaValida(jugada: Jugada[_]): Boolean = {
     if (jugadas.contains(jugada)) { // TODO REVISAR SI NO SE PUEDE HACER CON MONADAS
       true
     } else {
       throw IllegalArgumentException("apuesta invalida")
     }
-
   }
 
-  def jugar(apuesta: Apuesta): Double = {
+  /*def jugar(apuesta: Apuesta): Double = {
     apuesta match {
       case  simple: ApuestaSimple =>
         this.jugadaValida(simple.jugada)
-        val resultado: Object = this.ejecutar
+        val resultado = this.ejecutar.asInstanceOf[Jugada[T]]
         return simple.jugada.dineroADevolver(resultado, simple.monto)
 
       case compuesta:  ApuestaCompuesta =>
-        val resultado: Object = this.ejecutar
+        val resultado = this.ejecutar
         compuesta.apuestasSimples.foldLeft(0.0) { (plataAcumulada, apuestaIndividual) =>
-          this.jugadaValida(apuestaIndividual.jugada)
+          this.jugadaValida(apuestaIndividual.jugada).asInstanceOf[Jugada[T]]
           val plataGanada = apuestaIndividual.jugada.dineroADevolver(resultado, apuestaIndividual.monto)
+          plataAcumulada + plataGanada
+        }
+    }
+  }*/
+
+  def jugar(apuesta: Apuesta): Double = {
+    apuesta match {
+      // Al poner (jugadaGenerica, monto) abrimos la case class
+      case ApuestaSimple(jugadaGenerica, monto) =>
+        // Forzamos a que la jugada extraída se trate como Jugada[T]
+        val jugadaEspecifica = jugadaGenerica.asInstanceOf[Jugada[T]]
+
+        this.jugadaValida(jugadaEspecifica)
+        val resultado = this.ejecutar
+
+        // ¡Usamos 'jugadaEspecifica' directamente! Ahora sí compila.
+        jugadaEspecifica.dineroADevolver(resultado, monto)
+
+      case ApuestaCompuesta(listaApuestas) =>
+        val resultado = this.ejecutar
+        listaApuestas.foldLeft(0.0) { (plataAcumulada, apuestaIndividual) =>
+          // Hacemos exactamente lo mismo para cada una abriendo su constructor
+          val ApuestaSimple(jugadaGenerica, monto) = apuestaIndividual
+          val jugadaEspecifica = jugadaGenerica.asInstanceOf[Jugada[T]]
+
+          this.jugadaValida(jugadaEspecifica)
+
+          val plataGanada = jugadaEspecifica.dineroADevolver(resultado, monto)
           plataAcumulada + plataGanada
         }
     }
@@ -59,8 +88,10 @@ case object Cruz extends Resultado
 case object Cara extends Resultado
 */
 
-trait Jugada[R](val _multiplicador: Double) {
-  def dineroADevolver(resultado: , unMonto: Double): Double = {
+trait Jugada[T](val _multiplicador: Double) {
+  type ResultadoEsperado
+
+  def dineroADevolver(resultado: T , unMonto: Double): Double = {
     if (this.ganaste(resultado))
       unMonto * this.multiplicador
     else
@@ -68,22 +99,30 @@ trait Jugada[R](val _multiplicador: Double) {
   }
 
   def multiplicador: Double = _multiplicador
-  def ganaste (resultado: Object): Boolean
+  def ganaste (resultado: T): Boolean
 }
 
-object caraCruz extends Juego{
+object caraCruz extends Juego[Object]{
 
-  override val _jugadas: List[Jugada] = List(cara, cruz)
+  override val _jugadas: List[Jugada[Object]] = List(cara, cruz)
 
   override def ejecutar: Object = {
     val jugadasMezcladas = scala.util.Random.shuffle(this.jugadas)
-    return jugadasMezcladas.head
+     jugadasMezcladas.head
   }
-
-
 }
 
-object cara extends Jugada(_multiplicador = 2) with Mismo
+object ruleta extends Juego[Int] {
+  override val _jugadas: List[Jugada[Int]] = List(par, impar, numero, primerDocena, segundaDocena, tercerDocena) //TODO rojo y negro
+
+  override def ejecutar: Int = {
+    scala.util.Random.shuffle(0 to 36).head
+  }
+}
+
+object cara extends Jugada[Object](_multiplicador = 2) with Mismo[Object]
+
+
   /*
   override def ganaste(resultado: Object): Boolean = { // abstraer logica
     resultado.equals(this)
@@ -92,21 +131,21 @@ object cara extends Jugada(_multiplicador = 2) with Mismo
    */
 
 
-object cruz extends Jugada (_multiplicador = 2) with Mismo
+object cruz extends Jugada[Object](_multiplicador = 2) with Mismo[Object]
   /*
   override def ganaste(resultado: Object): Boolean = {
     resultado.equals(this)
   }
 
-   */
+*/
 
-trait Mismo {
-  def ganaste(resultado: Object): Boolean = {
-    resultado.equals(this)
+trait Mismo[T] {
+  def ganaste(resultado: T): Boolean = {
+    resultado == this
   }
 }
 
-class Jugador( val _dinero: Double) {
+class Jugador(_dinero: Double) {
 
   var dinero : Double = _dinero
 
@@ -114,33 +153,31 @@ class Jugador( val _dinero: Double) {
     this.dinero >= monto
   }
 
-  def verificarMontoApostado(apuesta: Apuesta): Try[Unit] = Try {
-     /* case simple: ApuestaSimple if alcanzaElDinero(simple.monto) =>
-        this.dinero -= simple.monto
-
-      case compuesta: ApuestaCompuesta if alcanzaElDinero(compuesta.montoTotal) =>
-        this.dinero -= compuesta.montoTotal
-
-      case _ => throw new IllegalArgumentException("Dinero insuficiente")
-
-
-      */ // TODO CAMBIER TRY POR CATCH PORQUE UNIFICAMOS MONTO
+  def verificarMontoApostado(apuesta: Apuesta): Try[Unit] = {
+    try {
+      if (this.alcanzaElDinero(apuesta.monto)) {
+        Success(()) // Todo bien, devuelve Unit envuelto en Success
+      } else {
+        // Lanzamos la excepción para forzar la entrada al catch
+        throw new Exception("No tienes dinero suficiente para esta apuesta.")
+      }
+    } catch {
+      case e: Exception => Failure(e) // Aquí sí entra y captura el error
+    }
   }
 
-  def apostar(juego: Juego , apuesta: Apuesta ): Double = {
+  def apostar(juego: Juego[_] , apuesta: Apuesta ): Double = {
     verificarMontoApostado(apuesta)
+    this.dinero-=apuesta.monto
     this.dinero += juego.jugar(apuesta)
     this.dinero
   }
 }
 
 
-object ruleta extends Juego {
 
 
-}
-
-object rojo extends Jugada(_multiplicador = 2) with Color {
+object rojo extends Jugada[Int](_multiplicador = 2) with Color {
   override def ganaste(resultado: Int): Boolean={
       true
   }
@@ -148,13 +185,18 @@ object rojo extends Jugada(_multiplicador = 2) with Color {
 
 }
 trait Color extends Paridad {
-  def color (resultado: Object): Color {
-
+  def color (resultado: Object): Boolean ={
+    true
   }
 
 }
-object negro extends Jugada(_multiplicador = 2) with Color
-object par extends Jugada(_multiplicador = 2) with Paridad {
+object negro extends Jugada[Int](_multiplicador = 2) with Color {
+  override def ganaste(resultado: Int): Boolean={
+    true
+  }
+}
+
+object par extends Jugada[Int](_multiplicador = 2) with Paridad{
   override def ganaste(resultado: Int): Boolean ={
     this.esPar(resultado)
   }
@@ -169,14 +211,17 @@ trait Paridad {
     !this.esPar(resultado)
   }
 }
-object impar extends Jugada(_multiplicador = 2) with Paridad {
+
+object impar extends Jugada[Int](_multiplicador = 2) with Paridad {
   override def ganaste(resultado: Int): Boolean = {
     this.esImpar(resultado)
   }
 }
-object numero extends Jugada(_multiplicador = 36) with Mismo
+object numero extends Jugada[Int](_multiplicador = 36) with Mismo[Int]{
 
-class docena(val _numeroDeDocena: Int) extends Jugada (_multiplicador = 3){
+}
+
+class docena(val _numeroDeDocena: Int) extends Jugada[Int](_multiplicador = 3){
   override def ganaste (resultado: Int) : Boolean = {
     ((1+12*(_numeroDeDocena-1)) to 12*_numeroDeDocena).contains(resultado)
   }
@@ -184,5 +229,5 @@ class docena(val _numeroDeDocena: Int) extends Jugada (_multiplicador = 3){
 
 object primerDocena extends docena(1)
 object segundaDocena extends docena(2)
-object tercerDoncena extends docena(3)
+object tercerDocena extends docena(3)
 
