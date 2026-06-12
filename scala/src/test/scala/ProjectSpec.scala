@@ -68,23 +68,29 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
         resultados.last._1 shouldBe (ResultadoCruz)
         resultados.last._2 shouldBe (66.66 +- 0.1)
       }
+
     }
-  /*
+    "CaraCruz ponderado" -{
+      "Si apuesto cara con 200 pesos deberia terminar con 400 o 0 " in {
+        caraCruzPonderado.jugar(apuestaCara) should (be(0) or be(400))
+      }
+    }
+
     "Prueba jugadas de ruleta por separado" - {
       "Si apuesto par puedo duplicar o perder" in {
-        jugador.apostar(ruleta, apuestaPar)
+        jugador.apostar(ruletaEquiprobable, apuestaPar)
         info(s"El dinero del jugador tras la apuesta es: ${jugador.dinero}")
         jugador.dinero should (be(0) or be(400))
       }
 
       "Lo mismo para el impar" in {
-        jugador.apostar(ruleta, apuestaImpar)
+        jugador.apostar(ruletaEquiprobable, apuestaImpar)
         info(s"El dinero del jugador tras la apuesta es: ${jugador.dinero}")
         jugador.dinero should (be(0) or be(400))
       }
 
       "Si apuesto a una docena cualquiera triplico o pierdo todo" in {
-        jugador.apostar(ruleta, apuestaPrimerDocena)
+        jugador.apostar(ruletaEquiprobable, apuestaPrimerDocena)
         jugador.dinero should (be(0) or be(600))
       }
     }
@@ -92,7 +98,7 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
     "Prueba de apuesta combinada con par y una docena" - {
       "Debería calcular todas las combinaciones posibles de ganancia" in {
         jugador.dinero = 400
-        jugador.apostar(ruleta, apuestaCombinadaParDocena)
+        jugador.apostar(ruletaEquiprobable, apuestaCombinadaParDocena)
         jugador.dinero should (be(200) or be(600) or be(0) or be(400) or be(1000))
       }
     }
@@ -100,17 +106,27 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
     "No debería compilar si el jugador intenta apostar en la ruleta con fichas de moneda" in {
   // El jugador intenta cruzar el juego de ruleta con la apuesta de cara
-      "jugador.apostar(ruleta, apuestaCara)" shouldNot compile
+      "jugador.apostar(ruletaEquiprobable, apuestaCara)" shouldNot compile
   }
 
     "No deberia dejar jugar a la ruleta con la jugada de prueba porque no pertenece a su lista de jugadas" in {
     // 1. Guardamos el resultado del método (que va a ser un Try)
-      val resultado = jugador.apostar(ruleta, apuestaParaFallar)
+      val resultado = jugador.apostar(ruletaEquiprobable, apuestaParaFallar)
 
     // 2. Verificamos que el Try haya terminado en estado de falla
       resultado.isFailure shouldBe true
 
     // 3. Opcional (pero súper recomendado): verificamos que la excepción de adentro sea la correcta
       resultado.failed.get.getMessage shouldBe "apuesta invalida"
-  }*/
+  }
+
+    "Prueba ruleta distribucion ponderada" - {
+      " 0 es 1.54 y Cruz es 3.08" in {
+        val resultados = distribucion.asignarProbabilidades[Int](ruletaPonderada.sucesos)
+        resultados.head._1 shouldBe (0)
+        resultados.head._2 shouldBe (1.54 +- 0.1)
+        resultados.last._1 shouldBe (36)
+        resultados.last._2 shouldBe (3.08 +- 0.1)
+      }
+    }
 }

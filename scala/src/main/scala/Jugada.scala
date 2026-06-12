@@ -40,6 +40,7 @@
   }
 
    */
+
   object jugadaDePrueba extends Jugada[Int](_multiplicador = 0){
       override def ganaste(resultado: Int): Boolean = {
         false

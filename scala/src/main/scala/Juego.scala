@@ -38,36 +38,39 @@ trait Juego[T]  {
   }
 }
 
+trait Ejecucion[T] {
+  val _sucesos: Sucesos[T]
+  def ejecutar: T = {
+
+    val lista = _sucesos match {
+      case sucesosEquiprobables: SucesosEquiprobables[T] => sucesosEquiprobables.lista
+      case sucesosAPonderar: SucesosAPonderar[T] => sucesosAPonderar.lista.flatMap { case (suceso, peso) =>
+        List.fill(peso)(suceso) // Repite 'suceso' 'peso' veces
+      }
+    }
+
+    scala.util.Random.shuffle(lista).head
+  }
+}
+
+
 // Tu abstracción genérica que ahorra código repetido
 sealed trait ResultadoMoneda
 case object ResultadoCara extends ResultadoMoneda
 case object ResultadoCruz extends ResultadoMoneda
 
 
-class caraCruz(val _sucesos: Sucesos[ResultadoMoneda])  extends Juego[ResultadoMoneda] {
+class caraCruz(val _sucesos: Sucesos[ResultadoMoneda])  extends Juego[ResultadoMoneda] with Ejecucion[ResultadoMoneda] {
   override val _jugadas: List[Jugada[ResultadoMoneda]] = List(cara, cruz)
 
-
-
-  override def ejecutar: ResultadoMoneda = {
-    val lista = _sucesos match {
-      case sucesosEquiprobables: SucesosEquiprobables[ResultadoMoneda] => sucesosEquiprobables.lista
-      case sucesosAPonderar: SucesosAPonderar[ResultadoMoneda] =>  sucesosAPonderar.lista.flatMap { case (suceso, peso) =>
-        List.fill(peso)(suceso)  // Repite 'suceso' 'peso' veces
-      }
-    }
-    scala.util.Random.shuffle(lista).head
-  }
 }
-/*
-object ruleta extends Juego[Int] {
+
+class ruleta(val _sucesos: Sucesos[Int]) extends Juego[Int] with Ejecucion[Int] {
   override val _jugadas: List[Jugada[Int]] = List(par, impar, rojo, negro, primerDocena, segundaDocena, tercerDocena)
 
-  override def ejecutar: Int = {
-    scala.util.Random.shuffle(0 to 36).head
-  }
+
 }
 
- */
+
 
 
