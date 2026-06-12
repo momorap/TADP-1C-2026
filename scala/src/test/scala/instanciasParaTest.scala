@@ -19,3 +19,8 @@ val apuestaCombinadaParDocena: ApuestaCompuesta[Int] = new ApuestaCompuesta(List
 //Prueba para que falle
 val apuestaParaFallar : ApuestaSimple[Int] = new ApuestaSimple(jugadaDePrueba,0)
 val apuestaFallaCaraCruz: ApuestaSimple[ResultadoMoneda] = new ApuestaSimple(jugadaParaQueFalleCaraCruz,0)
+
+//instancias de juegos
+
+val caraCruzEquiprobable = new caraCruz(new SucesosEquiprobables(List(ResultadoCara,ResultadoCruz)))
+val caraCruzPonderado = new caraCruz(new SucesosAPonderar(List((ResultadoCara,1),(ResultadoCruz,2))))

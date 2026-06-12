@@ -27,7 +27,7 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
     "Prueba Cara-Cruz" - {
       "Si apuesto cara con 200 pesos deberia terminar con 400 o 0" in {
-        caraCruz.jugar(apuestaCara) should (be(0) or be(400))
+        caraCruzEquiprobable.jugar(apuestaCara) should (be(0) or be(400))
       }
 
       "No debería ni siquiera compilar si intento apostar al rojo en Cara o Cruz" in {
@@ -35,7 +35,7 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
       }
 
       "No deberia poder jugar a cara cruz con un sol porque no es parte de las jugadas del juego" in{
-        val resultado = jugador.apostar(caraCruz, apuestaFallaCaraCruz)
+        val resultado = jugador.apostar(caraCruzEquiprobable, apuestaFallaCaraCruz)
 
         // 2. Verificamos que el Try haya terminado en estado de falla
         resultado.isFailure shouldBe true
@@ -47,12 +47,29 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
     "Prueba Cara-Cruz con un jugador real" - {
       "Debería actualizar el dinero correctamente" in {
-        jugador.apostar(caraCruz, apuestaCara)
+        jugador.apostar(caraCruzEquiprobable, apuestaCara)
         info(s"El dinero del jugador tras la apuesta es: ${jugador.dinero}")
         jugador.dinero should (be(0) or be(400))
       }
     }
+    "Prueba Cara-Cruz equiprobable distribucion" - {
+      "Cara y Cruz son 50/50" in {
+        val resultados = distribucion.asignarProbabilidades[ResultadoMoneda](caraCruzEquiprobable.sucesos)
+        resultados.head shouldBe ((ResultadoCara, 50.0))
+        resultados.last shouldBe((ResultadoCruz, 50.0))
+      }
+    }
 
+    "Prueba Cara-Cruz distribucion ponderada"-{
+      "Cara es 33.33 y Cruz es 66.66" in{
+        val resultados = distribucion.asignarProbabilidades[ResultadoMoneda](caraCruzPonderado.sucesos)
+        resultados.head._1 shouldBe ( ResultadoCara)
+        resultados.head._2 shouldBe ( 33.33 +- 0.1 )
+        resultados.last._1 shouldBe (ResultadoCruz)
+        resultados.last._2 shouldBe (66.66 +- 0.1)
+      }
+    }
+  /*
     "Prueba jugadas de ruleta por separado" - {
       "Si apuesto par puedo duplicar o perder" in {
         jugador.apostar(ruleta, apuestaPar)
@@ -95,5 +112,5 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
     // 3. Opcional (pero súper recomendado): verificamos que la excepción de adentro sea la correcta
       resultado.failed.get.getMessage shouldBe "apuesta invalida"
-  }
+  }*/
 }

@@ -1,6 +1,10 @@
 import scala.util.{Try, Success, Failure}
 
-trait Juego[T] {
+
+
+trait Juego[T]  {
+  val _sucesos : Sucesos[T]
+  def sucesos: Sucesos[T] = _sucesos
   def _jugadas: List[Jugada[T]]
   def jugadas: List[Jugada[T]] = _jugadas
 
@@ -39,17 +43,23 @@ sealed trait ResultadoMoneda
 case object ResultadoCara extends ResultadoMoneda
 case object ResultadoCruz extends ResultadoMoneda
 
-object caraCruz extends Juego[ResultadoMoneda] {
+
+class caraCruz(val _sucesos: Sucesos[ResultadoMoneda])  extends Juego[ResultadoMoneda] {
   override val _jugadas: List[Jugada[ResultadoMoneda]] = List(cara, cruz)
 
+
+
   override def ejecutar: ResultadoMoneda = {
-    scala.util.Random.shuffle(this.jugadas).head match {
-      case `cara` => ResultadoCara
-      case `cruz` => ResultadoCruz
+    val lista = _sucesos match {
+      case sucesosEquiprobables: SucesosEquiprobables[ResultadoMoneda] => sucesosEquiprobables.lista
+      case sucesosAPonderar: SucesosAPonderar[ResultadoMoneda] =>  sucesosAPonderar.lista.flatMap { case (suceso, peso) =>
+        List.fill(peso)(suceso)  // Repite 'suceso' 'peso' veces
+      }
     }
+    scala.util.Random.shuffle(lista).head
   }
 }
-
+/*
 object ruleta extends Juego[Int] {
   override val _jugadas: List[Jugada[Int]] = List(par, impar, rojo, negro, primerDocena, segundaDocena, tercerDocena)
 
@@ -57,5 +67,7 @@ object ruleta extends Juego[Int] {
     scala.util.Random.shuffle(0 to 36).head
   }
 }
+
+ */
 
 
