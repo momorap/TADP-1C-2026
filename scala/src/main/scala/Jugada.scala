@@ -14,10 +14,12 @@
   object cruz extends Jugada[ResultadoMoneda](_multiplicador = 2) with Mismo[ResultadoMoneda](ResultadoCruz)
 
   object rojo extends Jugada[Int](_multiplicador = 2) with Color {
+    //TODO
       override def ganaste(resultado: Int): Boolean = true
     }
 
   object negro extends Jugada[Int](_multiplicador = 2) with Color {
+    //TODO
       override def ganaste(resultado: Int): Boolean = true
     }
 
@@ -32,7 +34,12 @@
         this.esImpar(resultado)
       }
     }
+  /*
+  object jugarNumero extends Jugada[Int](_multiplicador = 36) with Mismo[Int](){
+    // TODO
+  }
 
+   */
   object jugadaDePrueba extends Jugada[Int](_multiplicador = 0){
       override def ganaste(resultado: Int): Boolean = {
         false
