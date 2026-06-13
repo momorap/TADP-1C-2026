@@ -16,6 +16,6 @@ trait Paridad {
 
 trait Color extends Paridad {
   def color(resultado: Int): Boolean = {
-    true
+    true // TODO
   }
 }

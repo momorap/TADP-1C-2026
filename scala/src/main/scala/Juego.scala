@@ -36,6 +36,26 @@ trait Juego[T]  {
     }
     }
   }
+  def distribucionDeResultados() : List[(T, Double)] = {
+    distribucion.asignarProbabilidades[T](this.sucesos)
+  }
+
+  def distribucionDeGanancias(apuesta: Apuesta[T]): List[(Double, Double)] = {
+    val listaConProbabilidadesSucesos = distribucion.asignarProbabilidades[T](this.sucesos)
+    apuesta match {
+      case ApuestaSimple[T] (jugada, monto) => // TODO PASAR LOGICA A METODO
+        val probabilidadDeGanar = listaConProbabilidadesSucesos.foldLeft (0.0) {
+          case (probAcumulada, (suceso, probabilidad) ) =>
+            if jugada.ganaste (suceso) then probAcumulada + probabilidad else probAcumulada
+    }
+        val posibleGanancia = jugada.multiplicador * monto
+        List(
+          (posibleGanancia, probabilidadDeGanar),
+          (0.0, 100.0 - probabilidadDeGanar)
+        )
+    // TODO CASE APUESTA COMPUESTA
+    }
+  }
 }
 
 trait Ejecucion[T] {
@@ -48,7 +68,7 @@ trait Ejecucion[T] {
         List.fill(peso)(suceso) // Repite 'suceso' 'peso' veces
       }
     }
-
+    println(lista)
     scala.util.Random.shuffle(lista).head
   }
 }

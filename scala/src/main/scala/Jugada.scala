@@ -34,6 +34,7 @@
         this.esImpar(resultado)
       }
     }
+
   /*
   object jugarNumero extends Jugada[Int](_multiplicador = 36) with Mismo[Int](){
     // TODO

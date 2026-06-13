@@ -15,11 +15,24 @@ class Jugador(_dinero: Double) {
     }
   }
 
-  def apostar[A](juego: Juego[A], apuesta: Apuesta[A]): Try[Double] = {
+  def apostarPorJuego[A](juego: Juego[A], apuesta: Apuesta[A]): Try[Double] = {
     verificarMontoApostado(apuesta).map { _ => //se usa el map de la clase try, no el de listas
       this.dinero -= apuesta.monto
       this.dinero += juego.jugar(apuesta)
       this.dinero
     }
+
+  }
+
+  def apostar(juegosApuestas: ApuestaJuego[_]): Double = {
+
+    juegosApuestas match {
+      case compuesta: ApuestaJuegoCompuesta => compuesta.juegoApuesta.map{  apuestaSimple =>
+        this.apostarPorJuego(apuestaSimple.juego, apuestaSimple.apuesta)
+        }
+
+      case  simple : ApuestaJuegoSimple[_] => this.apostarPorJuego(simple.juego,simple.apuesta)
+    }
+    this.dinero
   }
 }

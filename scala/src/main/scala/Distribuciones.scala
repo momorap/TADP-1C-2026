@@ -1,4 +1,3 @@
-
 object distribucion {
   def asignarProbabilidades[T](sucesos: Sucesos[T]): List[(T, Double)] = {
     sucesos match {

@@ -36,3 +36,29 @@ val numerosPonderados = List(
 )
 val ruletaEquiprobable = new ruleta(new SucesosEquiprobables(numerosEquiprobables))
 val ruletaPonderada = new ruleta(new SucesosAPonderar(numerosPonderados))
+// apuestas - juego
+
+val caraCruzApuestaFalla = new ApuestaJuegoSimple(caraCruzEquiprobable, apuestaFallaCaraCruz)
+
+val caraCruzApuestaCara = new ApuestaJuegoSimple(caraCruzEquiprobable,apuestaCara)
+//val ruletaEquiprobableApuestaCara = new ApuestaJuegoSimple(ruletaEquiprobable, apuestaCara)
+val ruletaEquiprobableFallar = new ApuestaJuegoSimple(ruletaEquiprobable,apuestaParaFallar)
+val ruletaEquiprobablePar = new ApuestaJuegoSimple(ruletaEquiprobable,apuestaPar)
+val ruletaEquiprobableImpar = new ApuestaJuegoSimple(ruletaEquiprobable,apuestaImpar)
+val ruletaEquiprobablePrimerDocena = new ApuestaJuegoSimple(ruletaEquiprobable,apuestaPrimerDocena)
+val ruletaEquiprobableParPrimerDocena =  new ApuestaJuegoSimple(ruletaEquiprobable,apuestaCombinadaParDocena)
+
+val caraCruzPonderadoSiempreCara = new caraCruz(new SucesosAPonderar(List((ResultadoCara,1),(ResultadoCruz,0))))
+val apuestaCruz: ApuestaSimple[ResultadoMoneda] = new ApuestaSimple(cruz, 450)
+val apuestaCruzSiemprePierde = new ApuestaJuegoSimple(caraCruzPonderadoSiempreCara,apuestaCruz)
+val apuestaCaraSiempreGana = new ApuestaJuegoSimple(caraCruzPonderadoSiempreCara,apuestaCara)
+// jugador apuestas sucesivas
+
+val jugadorSucesivo = new Jugador(200)
+val apuestaCompuesta = new ApuestaJuegoCompuesta(List(ruletaEquiprobablePar,caraCruzApuestaCara))
+val jugadorSucesivo2 = new Jugador(200)
+val apuestaCompuesta2  = new ApuestaJuegoCompuesta(List(apuestaCaraSiempreGana,apuestaCruzSiemprePierde,apuestaCaraSiempreGana))
+
+
+
+
