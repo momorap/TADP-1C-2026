@@ -7,9 +7,8 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
 
 
-    // El beforeEach SIEMPRE va acá arriba, suelto en la clase, no adentro de un test
     override def beforeEach(): Unit = {
-      jugador.dinero = 200.0 // Resetea el dinero a 200 antes de CADA test individual ("in")
+      jugador.dinero = 200.0 // Resetea el dinero a 200 antes de cada test individual ("in")
     }
 
     // ==========================================
@@ -19,7 +18,6 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
     "Este proyecto" - {
       "cuando está correctamente configurado" - {
         "debería resolver las dependencias y pasar este test" in {
-          // Asumiendo que tenés un objeto Prueba en tu main
           // Prueba.materia shouldBe "tadp"
         }
       }
@@ -37,10 +35,8 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
       "No deberia poder jugar a cara cruz con un sol porque no es parte de las jugadas del juego" in{
         val resultado = jugador.apostar(caraCruzApuestaFalla)
 
-        // 2. Verificamos que el Try haya terminado en estado de falla
         resultado.isFailure shouldBe true
 
-        // 3. Opcional (pero súper recomendado): verificamos que la excepción de adentro sea la correcta
         resultado.failed.get.getMessage shouldBe "apuesta invalida"
       }
 
@@ -109,18 +105,17 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
 
     "No debería compilar si el jugador intenta apostar en la ruleta con fichas de moneda" in {
-  // El jugador intenta cruzar el juego de ruleta con la apuesta de cara
+
       "jugador.apostar(ruletaEquiprobableApuestaCara)" shouldNot compile
   }
 /*
     "No deberia dejar jugar a la ruleta con la jugada de prueba porque no pertenece a su lista de jugadas" in {
-    // 1. Guardamos el resultado del método (que va a ser un Try)
+
       val resultado = jugador.apostar(ruletaEquiprobableFallar)
 
-    // 2. Verificamos que el Try haya terminado en estado de falla
+
       resultado.isFailure shouldBe true
 
-    // 3. Opcional (pero súper recomendado): verificamos que la excepción de adentro sea la correcta
       resultado.failed.get.getMessage shouldBe "apuesta invalida"
   }
 

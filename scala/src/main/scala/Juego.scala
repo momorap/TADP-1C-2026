@@ -20,13 +20,12 @@ trait Juego[T]  {
 
   def jugar(apuesta: Apuesta[T]): Double = {
     apuesta match {
-      // Agregamos [T] aquí para evitar el error de inferencia T$1
       case ApuestaSimple[T](jugada, monto) =>
       this.jugadaValida(jugada)
       val resultado = this.ejecutar
       jugada.dineroADevolver(resultado, monto)
 
-      // Agregamos [T] aquí también para la lista compuesta
+
       case ApuestaCompuesta[T](listaApuestas) =>
       val resultado = this.ejecutar
       listaApuestas.foldLeft(0.0) { (plataAcumulada, apuestaIndividual) =>
@@ -73,8 +72,6 @@ trait Ejecucion[T] {
   }
 }
 
-
-// Tu abstracción genérica que ahorra código repetido
 sealed trait ResultadoMoneda
 case object ResultadoCara extends ResultadoMoneda
 case object ResultadoCruz extends ResultadoMoneda
