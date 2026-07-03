@@ -3,10 +3,6 @@ import org.scalatest.freespec.{AnyFreeSpec}
 import org.scalatest.BeforeAndAfterEach
 class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matchers with BeforeAndAfterEach{
 
-
-
-
-
     override def beforeEach(): Unit = {
       jugador.dinero = 200.0 // Resetea el dinero a 200 antes de cada test individual ("in")
     }
@@ -15,13 +11,7 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
     // BLOQUES DE PRUEBAS (Cuerpo del Test)
     // ==========================================
 
-    "Este proyecto" - {
-      "cuando está correctamente configurado" - {
-        "debería resolver las dependencias y pasar este test" in {
-          // Prueba.materia shouldBe "tadp"
-        }
-      }
-    }
+
 
     "Prueba Cara-Cruz" - {
       "Si apuesto cara con 200 pesos deberia terminar con 400 o 0" in {
@@ -31,7 +21,7 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
       "No debería ni siquiera compilar si intento apostar al rojo en Cara o Cruz" in {
         "caraCruz.jugar(apuestaRojo)" shouldNot compile
       }
-/*
+
       "No deberia poder jugar a cara cruz con un sol porque no es parte de las jugadas del juego" in{
         val resultado = jugador.apostar(caraCruzApuestaFalla)
 
@@ -39,8 +29,6 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
         resultado.failed.get.getMessage shouldBe "apuesta invalida"
       }
-
- */
     }
 
 
@@ -108,18 +96,18 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
       "jugador.apostar(ruletaEquiprobableApuestaCara)" shouldNot compile
   }
-/*
+
     "No deberia dejar jugar a la ruleta con la jugada de prueba porque no pertenece a su lista de jugadas" in {
 
       val resultado = jugador.apostar(ruletaEquiprobableFallar)
-
+      // definir una cota para que funcione, por el compilador que no son exactamente del mismo tipo
+      // buscar por subtipado
 
       resultado.isFailure shouldBe true
 
       resultado.failed.get.getMessage shouldBe "apuesta invalida"
   }
 
- */
 
     "Prueba ruleta distribucion ponderada" - {
       " 0 es 1.54 y Cruz es 3.08" in {
@@ -162,11 +150,67 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
         resultado should(be(0) or be(200) or be(600))
       }
 
-      "Al ganar, no le alcanza, ganar en caraCruz arrancando con 400, termina quedando en 600 " in{
+      "Al ganar, no le alcanza, ganar en caraCruz arrancando con 400, termina quedando en 600 " in {
         jugadorSucesivo2.apostar(apuestaCompuesta2)
         val resultado = jugadorSucesivo2.dinero
-        info(s"El dinero del jugador tras la apuesta es: ${jugadorSucesivo2.dinero}")
+        info(s"El dinero del jugador tras la apuesta es: ${resultado}")
         resultado shouldBe (600)
+      }
+    }
+
+    "Prueba distribucion apuesta compuesta" - {
+      "distribucion compuesta en ruleta" in {
+        val resultado = ruletaEquiprobable.distribucionDeGanancias(apuestaCombinadaParDocena)
+        info(s"Las combinaciones son: ${resultado}")
+        resultado.head._1 shouldBe (1000)
+        resultado.head._2 shouldBe (0.15 +- 0.01)
+        resultado.last._1 shouldBe (0)
+        resultado.last._2 shouldBe (0.34 +- 0.01)
+      }
+    }
+    "Prueba distribucion juegos sucesivos" - {
+      "shdhhdd" in {
+        val resultado = jugadorDistribucion.distribucionApuesta(apuestaCompuestaDist)
+        info(s"Las combinaciones son: ${resultado}")
+        resultado.head.head._1 shouldBe (230)
+        resultado.head.head._2 shouldBe (0.25 +- 0.01)
+        resultado.head.last._1 shouldBe (30)
+        resultado.head.last._2 shouldBe (0.5 +- 0.01)
+        resultado.last.last._1 shouldBe (40)
+        resultado.last.last._2 shouldBe (0.48 +- 0.01)
+        resultado.last.head._1 shouldBe (230)
+        resultado.last.head._2 shouldBe (0.25 +- 0.01)
+
+      }
+    }
+
+    "Prueba jugador tipos"-{
+
+      "Con el caso anterior, el jugador racional deberia elegir la combinacion 2" in {
+        val resultado = jugadorRacional.elegirCombinacionJuego(apuestaCompuestaDist)
+        info(s"Puntaje Permutación 1: 100.812 ")
+        info(s"Puntaje Permutación 2: 101.622 ")
+        info(s"La combinacion es: ${resultado}")
+        resultado.last._1 shouldBe (40)
+        resultado.last._2 shouldBe (0.48 +- 0.01)
+        resultado.head._1 shouldBe (230)
+        resultado.head._2 shouldBe (0.25 +- 0.01)
+      }
+
+      "jugador arriesgado" in {
+        val resultado = jugadorArriesgado.elegirCombinacionJuego(apuestaCompuestaDist)
+        info(s"La combinacion es: ${resultado}")
+        resultado.last._1 shouldBe (30)
+        resultado.last._2 shouldBe (0.5 +- 0.01)
+        resultado.head._1 shouldBe (230)
+        resultado.head._2 shouldBe (0.25 +- 0.01)
+      }
+
+      "jugador cauto" in {
+        val resultado = jugadorCauto.elegirCombinacionJuego(compuesta)
+        info(s"La combinacion es: ${resultado}")
+        resultado.last._1 shouldBe (10)
+        resultado.last._2 shouldBe (0.5 +- 0.01)
       }
     }
 }

@@ -39,7 +39,7 @@
   object jugarNumero extends Jugada[Int](_multiplicador = 36) with Mismo[Int](){
     // TODO
   }
-
+ requiere
    */
 
   object jugadaDePrueba extends Jugada[Int](_multiplicador = 0){

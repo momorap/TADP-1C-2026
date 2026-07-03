@@ -59,6 +59,26 @@ val apuestaCompuesta = new ApuestaJuegoCompuesta(List(ruletaEquiprobablePar,cara
 val jugadorSucesivo2 = new Jugador(200)
 val apuestaCompuesta2  = new ApuestaJuegoCompuesta(List(apuestaCaraSiempreGana,apuestaCruzSiemprePierde,apuestaCaraSiempreGana))
 
+//jugados juegos sucesivos distribucion
+
+val jugadorDistribucion = new Jugador(100)
+val apuestaCruzDistribucion: ApuestaSimple[ResultadoMoneda] = new ApuestaSimple(cruz, 70)
+val apuestaImparDistribucion: ApuestaSimple[Int] = new ApuestaSimple(impar, 60)
+val apuestaCaraCruzDist = new ApuestaJuegoSimple(caraCruzEquiprobable,apuestaCruzDistribucion)
+val ruletaJuego =  new ApuestaJuegoSimple(ruletaEquiprobable,apuestaImparDistribucion)
+val apuestaCompuestaDist = new ApuestaJuegoCompuesta(List(apuestaCaraCruzDist,ruletaJuego))
+
+//Tipos de jugadores
+val jugadorRacional = new JugadorRacional(100)
+val jugadorArriesgado = new JugadorArriesgado(100)
+val jugadorCauto = new JugadorCauto(100)
 
 
 
+val apuestaCara2 = new ApuestaSimple(cara, 90)
+val apuestaPar2 = new ApuestaSimple(par, 20)
+
+val juego1 = new ApuestaJuegoSimple(caraCruzEquiprobable, apuestaCara2)
+val juego2 = new ApuestaJuegoSimple(ruletaEquiprobable, apuestaPar2)
+
+val compuesta = new ApuestaJuegoCompuesta(List(juego1, juego2))
