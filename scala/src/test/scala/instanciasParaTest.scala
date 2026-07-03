@@ -34,8 +34,31 @@ val numerosPonderados = List(
   (30, 1), (31, 3), (32, 1), (33, 2), (34, 1), (35, 3),
   (36, 2)
 )
+val numerosPonderadosSiempreDos = List(
+  (0, 0), (1, 0), (2, 10), (3, 0), (4, 0), (5, 0),
+  (6, 0), (7, 0), (8, 0), (9, 0), (10, 0), (11, 0),
+  (12, 0), (13, 0), (14, 0), (15, 0), (16, 0), (17, 0),
+  (18, 0), (19, 0), (20, 0), (21, 0), (22, 0), (23, 0),
+  (24, 0), (25, 0), (26, 0), (27, 0), (28, 0), (29, 0),
+  (30, 0), (31, 0), (32, 0), (33, 0), (34, 0), (35, 0),
+  (36, 0)
+)
+
+// 2 tiene peso 10, todos los otros 0
+// Probabilidad del 2: 1000/1000 = 100%
 val ruletaEquiprobable = new ruleta(new SucesosEquiprobables(numerosEquiprobables))
 val ruletaPonderada = new ruleta(new SucesosAPonderar(numerosPonderados))
+// apuesta al numero
+val ruletaSiempreDos = new ruleta(new SucesosAPonderar(numerosPonderadosSiempreDos))
+val apuestaDos: ApuestaSimple[Int] = new ApuestaSimple(apuestasAlNumero(2), 200)
+val ruletaDos= new ApuestaJuegoSimple(ruletaSiempreDos,apuestaDos)
+//apuesta al negro
+val apuestaNegro: ApuestaSimple[Int] = new ApuestaSimple(negro, 200)
+val ruletaNegro= new ApuestaJuegoSimple(ruletaSiempreDos,apuestaNegro)
+//apuesta al rojo
+val apuestaRojo2: ApuestaSimple[Int] = new ApuestaSimple(rojo, 200)
+val ruletaNuncaRojo= new ApuestaJuegoSimple(ruletaSiempreDos,apuestaRojo2)
+
 // apuestas - juego
 
 val caraCruzApuestaFalla = new ApuestaJuegoSimple(caraCruzEquiprobable, apuestaFallaCaraCruz)
@@ -82,3 +105,38 @@ val juego1 = new ApuestaJuegoSimple(caraCruzEquiprobable, apuestaCara2)
 val juego2 = new ApuestaJuegoSimple(ruletaEquiprobable, apuestaPar2)
 
 val compuesta = new ApuestaJuegoCompuesta(List(juego1, juego2))
+object Criterio {
+  def menorProbPerder(corroborar1: List[(Double, Double)], corroborar2: List[(Double, Double)]): Boolean = {
+    val list1 = corroborar1.foldLeft(0.0) { case (acum, (ganancia, probabilidad)) =>
+      if (ganancia >= 0)
+        probabilidad +acum
+      else
+        acum
+    }
+    val list2 = corroborar2.foldLeft(0.0) { case (acum, (ganancia, probabilidad)) =>
+      if (ganancia >= 0)
+        probabilidad +acum
+      else
+        acum
+    }
+    list1 > list2
+  }
+
+  def mayorProbPerder(corroborar1: List[(Double, Double)], corroborar2: List[(Double, Double)]): Boolean = {
+    val list1 = corroborar1.foldLeft(0.0) { case (acum, (ganancia, probabilidad)) =>
+      if (ganancia < 0)
+        probabilidad + acum
+      else
+        acum
+    }
+    val list2 = corroborar2.foldLeft(0.0) { case (acum, (ganancia, probabilidad)) =>
+      if (ganancia < 0)
+        probabilidad + acum
+      else
+        acum
+    }
+    list1 > list2
+  }
+}
+val jugadorOriginal = new JugadorOriginal(100,Criterio.menorProbPerder)
+val jugadorTonto = new JugadorOriginal(100,Criterio.mayorProbPerder)

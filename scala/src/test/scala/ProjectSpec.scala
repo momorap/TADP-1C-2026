@@ -81,6 +81,20 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
         jugador.apostar(ruletaEquiprobablePrimerDocena)
         jugador.dinero should (be(0) or be(600))
       }
+
+      "Si apuesto al dos con una ruleta trucada para que siempre salga ese numero multiplico por 36 lo apostado" in{
+        jugador.apostar(ruletaDos)
+        jugador.dinero.shouldBe(7200)
+      }
+      "Si apuesto al negro con una ruleta trucada para que siempre salga ese ese color multiplico por 2 lo apostado" in {
+        jugador.apostar(ruletaNegro)
+        jugador.dinero.shouldBe(400)
+      }
+
+      "Si apuesto al rojo con una ruleta trucada para que salga siempre negro pierdo todo" in {
+        jugador.apostar(ruletaNuncaRojo)
+        jugador.dinero.shouldBe(0)
+      }
     }
 
     "Prueba de apuesta combinada con par y una docena" - {
@@ -169,16 +183,16 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
       }
     }
     "Prueba distribucion juegos sucesivos" - {
-      "shdhhdd" in {
+      "distribucion sucesicvos probando" in {
         val resultado = jugadorDistribucion.distribucionApuesta(apuestaCompuestaDist)
         info(s"Las combinaciones son: ${resultado}")
-        resultado.head.head._1 shouldBe (230)
+        resultado.head.head._1 shouldBe (130)
         resultado.head.head._2 shouldBe (0.25 +- 0.01)
-        resultado.head.last._1 shouldBe (30)
+        resultado.head.last._1 shouldBe (-70)
         resultado.head.last._2 shouldBe (0.5 +- 0.01)
-        resultado.last.last._1 shouldBe (40)
+        resultado.last.last._1 shouldBe (-60)
         resultado.last.last._2 shouldBe (0.48 +- 0.01)
-        resultado.last.head._1 shouldBe (230)
+        resultado.last.head._1 shouldBe (130)
         resultado.last.head._2 shouldBe (0.25 +- 0.01)
 
       }
@@ -188,29 +202,42 @@ class ProjectSpec extends AnyFreeSpec with org.scalatest.matchers.should.Matcher
 
       "Con el caso anterior, el jugador racional deberia elegir la combinacion 2" in {
         val resultado = jugadorRacional.elegirCombinacionJuego(apuestaCompuestaDist)
-        info(s"Puntaje Permutación 1: 100.812 ")
-        info(s"Puntaje Permutación 2: 101.622 ")
+        info(s"Puntaje Permutación 1: -0.81 ")
+        info(s"Puntaje Permutación 2: -1.62 ")
         info(s"La combinacion es: ${resultado}")
-        resultado.last._1 shouldBe (40)
+        resultado.last._1 shouldBe (-60)
         resultado.last._2 shouldBe (0.48 +- 0.01)
-        resultado.head._1 shouldBe (230)
+        resultado.head._1 shouldBe (130)
         resultado.head._2 shouldBe (0.25 +- 0.01)
       }
 
       "jugador arriesgado" in {
         val resultado = jugadorArriesgado.elegirCombinacionJuego(apuestaCompuestaDist)
         info(s"La combinacion es: ${resultado}")
-        resultado.last._1 shouldBe (30)
+        resultado.last._1 shouldBe (-70)
         resultado.last._2 shouldBe (0.5 +- 0.01)
-        resultado.head._1 shouldBe (230)
+        resultado.head._1 shouldBe (130)
         resultado.head._2 shouldBe (0.25 +- 0.01)
       }
 
       "jugador cauto" in {
         val resultado = jugadorCauto.elegirCombinacionJuego(compuesta)
         info(s"La combinacion es: ${resultado}")
-        resultado.last._1 shouldBe (10)
+        resultado.last._1 shouldBe (-90)
         resultado.last._2 shouldBe (0.5 +- 0.01)
       }
+      "jugador original" in {
+        val resultado = jugadorOriginal.elegirCombinacionJuego(compuesta)
+        info(s"La combinacion es: ${resultado}")
+        resultado.last._1 shouldBe (-90)
+        resultado.last._2 shouldBe (0.5 +- 0.01)
+      }
+      "jugador original tonto" in {
+        val resultado = jugadorTonto.elegirCombinacionJuego(compuesta)
+        info(s"La combinacion es: ${resultado}")
+        resultado.last._1 shouldBe (-20)
+        resultado.last._2 shouldBe (0.51 +- 0.01)
+      }
+
     }
 }

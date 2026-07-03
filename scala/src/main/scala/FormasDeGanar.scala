@@ -15,7 +15,13 @@ trait Paridad {
 }
 
 trait Color extends Paridad {
-  def color(resultado: Int): Boolean = {
-    true // TODO
+  def esRojo(resultado: Int): Boolean = {
+    !List(0, 10, 28).contains(resultado) &&
+      ((this.esImpar(novenos.numeroNoveno(resultado)) && this.esImpar(resultado))
+        || (this.esPar(novenos.numeroNoveno(resultado)) && this.esPar(resultado)) )
+  }
+
+  def esNegro(resultado: Int): Boolean = {
+    resultado!=0 && !this.esRojo(resultado)
   }
 }

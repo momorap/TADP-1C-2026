@@ -101,7 +101,7 @@ class caraCruz(val _sucesos: Sucesos[ResultadoMoneda])  extends Juego[ResultadoM
 }
 
 class ruleta(val _sucesos: Sucesos[Int]) extends Juego[Int] with Ejecucion[Int] {
-  override val _jugadas: List[Jugada[Int]] = List(par, impar, rojo, negro, primerDocena, segundaDocena, tercerDocena)
+  override val _jugadas: List[Jugada[Int]] = List(par, impar, rojo, negro, primerDocena, segundaDocena, tercerDocena) ++ apuestasAlNumero
 
 }
 

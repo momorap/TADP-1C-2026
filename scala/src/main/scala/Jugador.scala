@@ -48,32 +48,45 @@ class Jugador(_dinero: Double) {
     dinero >= monto
   }
 
-  def distribucionApuesta(juegosApuestas: ApuestaJuego[_]) : List[List[(Double,Double)]] = {
+  def distribucionApuesta(juegosApuestas: ApuestaJuego[_]): List[List[(Double, Double)]] = {
+    val dineroInicial = this.dinero
+
     juegosApuestas match {
       case simple: ApuestaJuegoSimple[_] =>
-        if(this.dinero >= simple.apuesta.monto)
-           List(simple.juego.distribucionDeGanancias(simple.apuesta))
-        else
-          List(List((this.dinero , 1.0)))
+        if (this.dinero >= simple.apuesta.monto) {
+          // Obtener ganancias brutas y restar apuesta para obtener neta
+          val distribucionBruta = simple.juego.distribucionDeGanancias(simple.apuesta)
+          List(distribucionBruta.map { case (ganancia, prob) =>
+            val gananciaNeta = ganancia - simple.apuesta.monto
+            (gananciaNeta, prob)
+          })
+        } else {
+          // No apostó, ganancia neta = 0
+          List(List((0.0, 1.0)))
+        }
+
       case compuesta: ApuestaJuegoCompuesta =>
         val ordenes = compuesta.juegoApuesta.permutations.toList
         ordenes.map { apuestaJuegoCompuesta =>
-          apuestaJuegoCompuesta.foldLeft(List((this.dinero, 1.0))) {
+          apuestaJuegoCompuesta.foldLeft(List((0.0, 1.0))) {
             (lista, apuestaJuegoSimple) =>
-              lista.flatMap { case (dineroActual, probActual) =>
+              lista.flatMap { case (gananciaAcumulada, probActual) =>
+                val dineroActual = dineroInicial + gananciaAcumulada
+
                 if (dineroActual >= apuestaJuegoSimple.apuesta.monto) {
                   // Obtiene la distribución de esta apuesta
                   val distribucion = apuestaJuegoSimple.juego.distribucionDeGanancias(apuestaJuegoSimple.apuesta)
 
                   // Para cada resultado posible
                   distribucion.map { case (ganancia, probGanancia) =>
-                    val nuevoDinero = dineroActual - apuestaJuegoSimple.apuesta.monto + ganancia
+                    val gananciaNeta = ganancia - apuestaJuegoSimple.apuesta.monto
+                    val gananciaTotalAcumulada = gananciaAcumulada + gananciaNeta
                     val nuevaProb = probActual * (probGanancia / 100.0)
-                    (nuevoDinero, nuevaProb)
+                    (gananciaTotalAcumulada, nuevaProb)
                   }
                 } else {
-                  // No tiene dinero, se queda con lo que tiene
-                  List((dineroActual, probActual))
+                  // No tiene dinero, se queda con lo que ganó hasta ahora
+                  List((gananciaAcumulada, probActual))
                 }
               }
           }
@@ -133,7 +146,7 @@ class JugadorCauto(_dinero: Double) extends Jugador(_dinero) {
     val listaFinales = this.distribucionApuesta(juegosApuestas)
     val mayorProb = listaFinales.map{camino =>
       camino.foldLeft(0.0){ case(acum,(ganancia,probabilidad)) =>
-      if (ganancia >= montoApostado)
+      if (ganancia  >= 0 )
           acum + probabilidad
       else
           acum
@@ -142,6 +155,15 @@ class JugadorCauto(_dinero: Double) extends Jugador(_dinero) {
 
     val indiceMaximo = mayorProb.zipWithIndex.maxBy(_._1)._2
     listaFinales(indiceMaximo)
+  }
+}
+//(List[(Double, Double)], List[(Double, Double)]) => Boolean
+class JugadorOriginal(_dinero: Double ,_condicion: (List[(Double, Double)], List[(Double, Double)]) => Boolean) extends Jugador(_dinero) {
+  override def elegirCombinacionJuego(juegosApuestas: ApuestaJuego[_]): List[(Double,Double)] = {
+    val listaFinales = this.distribucionApuesta(juegosApuestas)
+    listaFinales.reduce { (d1, d2) =>
+      if (_condicion(d1, d2)) d1 else d2
+    }
   }
 }
 

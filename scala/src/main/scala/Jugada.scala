@@ -13,15 +13,7 @@
 
   object cruz extends Jugada[ResultadoMoneda](_multiplicador = 2) with Mismo[ResultadoMoneda](ResultadoCruz)
 
-  object rojo extends Jugada[Int](_multiplicador = 2) with Color {
-    //TODO
-      override def ganaste(resultado: Int): Boolean = true
-    }
 
-  object negro extends Jugada[Int](_multiplicador = 2) with Color {
-    //TODO
-      override def ganaste(resultado: Int): Boolean = true
-    }
 
   object par extends Jugada[Int](_multiplicador = 2) with Paridad {
       override def ganaste(resultado: Int): Boolean = {
@@ -51,7 +43,8 @@
   object jugadaParaQueFalleCaraCruz extends Jugada[ResultadoMoneda](_multiplicador = 0) with Mismo[ResultadoMoneda](ResultadoCara)
 
     // Clase genérica para poder apostar a cualquier número de ruleta usando tu trait Mismo
-    //class ApuestaAlNumero(numero: Int) extends Mismo[Int](numero)
+
+  class ApuestaAlNumero(numero: Int) extends Jugada[Int](_multiplicador = 36) with Mismo[Int](numero)
 
   class docena(val _numeroDeDocena: Int) extends Jugada[Int](_multiplicador = 3) {
       override def ganaste(resultado: Int): Boolean = {
@@ -62,3 +55,26 @@
   object primerDocena extends docena(1)
   object segundaDocena extends docena(2)
   object tercerDocena extends docena(3)
+
+  object novenos  {
+   def numeroNoveno(resultado: Int): Int = {
+     ((resultado - 1) / 9) + 1
+    }
+  }
+
+  object rojo extends Jugada[Int](_multiplicador = 2) with Color {
+    override def ganaste(resultado: Int): Boolean ={
+      this.esRojo(resultado)
+    }
+  }
+  object negro extends Jugada[Int](_multiplicador = 2) with Color {
+    override def ganaste(resultado: Int): Boolean = {
+      this.esNegro(resultado)
+    }
+  }
+
+
+
+
+  val apuestasAlNumero: List[ApuestaAlNumero] =
+    (0 to 36).map(numero => new ApuestaAlNumero(numero)).toList
